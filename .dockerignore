@@ -1,0 +1,29 @@
+.git
+.github
+.gitignore
+README.md
+*.md
+.DS_Store
+.vscode
+.idea
+
+# Local envs & secrets
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+
+# Python local artifacts
+backend/.venv
+backend/.pytest_cache
+backend/tests
+**/__pycache__
+**/*.pyc
+
+# Frontend local artifacts
+frontend/node_modules
+frontend/dist
+frontend/.vite
+frontend/*.tsbuildinfo

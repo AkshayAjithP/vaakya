@@ -13,6 +13,7 @@ from app.services.auth_service import (
     register_user,
     revoke_session,
 )
+from app.services.rate_limit_service import rate_limit_auth
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -21,6 +22,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     "/register",
     response_model=AuthResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_auth)],
     summary="Register a new user account",
 )
 def register(
@@ -46,6 +48,7 @@ def register(
 @router.post(
     "/login",
     response_model=AuthResponse,
+    dependencies=[Depends(rate_limit_auth)],
     summary="Sign in with email and password",
 )
 def login(

@@ -7,6 +7,7 @@ from app.providers import ProviderExecutionError
 from app.schemas.transformations import TransformationRequest, TransformationResponse
 from app.services.correction_service import ConfigurationError
 from app.services.persistence_service import record_transformation
+from app.services.rate_limit_service import rate_limit_ai
 from app.services.response_service import ResponseValidationError
 from app.services.transformation_service import (
     TransformationService,
@@ -20,6 +21,7 @@ router = APIRouter(tags=["Transformations"])
 @router.post(
     "/transform",
     response_model=TransformationResponse,
+    dependencies=[Depends(rate_limit_ai)],
     summary="Rephrase, shorten, expand, improve clarity, or apply custom instructions",
 )
 async def transform_text(

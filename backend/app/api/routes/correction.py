@@ -11,6 +11,7 @@ from app.services.correction_service import (
     get_correction_engine,
 )
 from app.services.persistence_service import record_correction
+from app.services.rate_limit_service import rate_limit_ai
 from app.services.response_service import ResponseValidationError
 from app.services.validation_service import InputValidationError
 
@@ -20,6 +21,7 @@ router = APIRouter(tags=["Correction"])
 @router.post(
     "/correct",
     response_model=CorrectionResponse,
+    dependencies=[Depends(rate_limit_ai)],
     summary="Correct grammar and rewrite text in selected tones",
 )
 async def correct_text(

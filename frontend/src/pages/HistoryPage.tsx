@@ -64,8 +64,16 @@ export function HistoryPage({ isAuthenticated, onOpenAuth }: HistoryPageProps) {
   }, [isAuthenticated, search, operation, sort]);
 
   useEffect(() => {
-    void loadHistory();
-  }, [loadHistory]);
+    if (!isAuthenticated) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) void loadHistory();
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [isAuthenticated, loadHistory]);
 
   const handleDelete = async (id: string) => {
     try {

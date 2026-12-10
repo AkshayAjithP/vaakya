@@ -63,8 +63,16 @@ export function PreferencesPage({
   }, [isAuthenticated]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    if (!isAuthenticated) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) void loadData();
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [isAuthenticated, loadData]);
 
   const toggleTone = (tone: ToneId) => {
     setPreferredTones((prev) =>

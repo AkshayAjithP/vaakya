@@ -11,6 +11,7 @@ from app.services.explanation_service import (
     get_explanation_service,
 )
 from app.services.persistence_service import record_explanation
+from app.services.rate_limit_service import rate_limit_ai
 from app.services.response_service import ResponseValidationError
 from app.services.validation_service import InputValidationError
 
@@ -20,6 +21,7 @@ router = APIRouter(tags=["Explanations"])
 @router.post(
     "/explain",
     response_model=ExplanationResponse,
+    dependencies=[Depends(rate_limit_ai)],
     summary="Explain grammar corrections made between original and corrected text",
 )
 async def explain_corrections(

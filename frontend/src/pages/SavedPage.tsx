@@ -35,8 +35,16 @@ export function SavedPage({ isAuthenticated, onOpenAuth }: SavedPageProps) {
   }, [isAuthenticated, search]);
 
   useEffect(() => {
-    void loadSaved();
-  }, [loadSaved]);
+    if (!isAuthenticated) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) void loadSaved();
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [isAuthenticated, loadSaved]);
 
   const handleDelete = async (id: string) => {
     try {

@@ -1,14 +1,17 @@
 import hashlib
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Literal
-from sqlalchemy import desc, select
+from sqlalchemy import String, cast, delete, desc, func, literal, select, union_all
 from sqlalchemy.orm import Session
 from app.db.models import (
     AIUsageRecord,
     CorrectionHistory,
+    RateLimitBucket,
     SavedResult,
     TransformationHistory,
     UserPreference,
+    UserSession,
 )
 from app.schemas.correction import CorrectionRequest, CorrectionResponse, ToneOption
 from app.schemas.explanations import ExplanationRequest, ExplanationResponse
@@ -162,34 +165,117 @@ def list_history(
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[HistoryEntryResponse], int]:
-    entries: list[HistoryEntryResponse] = []
+    """SQL-level union, filtering, sorting, and pagination across correction and transformation histories."""
     search_clean = search.strip() if search else None
+    subqueries = []
 
     if operation is None or operation == "grammar_correction":
-        corr_stmt = select(CorrectionHistory).where(CorrectionHistory.user_id == user_id)
+        corr_stmt = select(
+            CorrectionHistory.id.label("id"),
+            literal("correction").label("record_type"),
+            literal("grammar_correction").label("operation"),
+            CorrectionHistory.created_at.label("created_at"),
+        ).where(CorrectionHistory.user_id == user_id)
         if search_clean:
             corr_stmt = corr_stmt.where(
                 CorrectionHistory.original_text.ilike(f"%{search_clean}%")
             )
-        for row in db.scalars(corr_stmt).all():
-            entries.append(_correction_to_history_entry(row))
+        subqueries.append(corr_stmt)
 
     if operation is None or operation != "grammar_correction":
-        trans_stmt = select(TransformationHistory).where(
-            TransformationHistory.user_id == user_id
-        )
+        trans_stmt = select(
+            TransformationHistory.id.label("id"),
+            literal("transformation").label("record_type"),
+            cast(TransformationHistory.operation, String(32)).label("operation"),
+            TransformationHistory.created_at.label("created_at"),
+        ).where(TransformationHistory.user_id == user_id)
         if operation is not None:
             trans_stmt = trans_stmt.where(TransformationHistory.operation == operation)
         if search_clean:
             trans_stmt = trans_stmt.where(
                 TransformationHistory.original_text.ilike(f"%{search_clean}%")
             )
-        for row in db.scalars(trans_stmt).all():
-            entries.append(_transformation_to_history_entry(row))
+        subqueries.append(trans_stmt)
 
-    entries.sort(key=lambda item: item.created_at, reverse=(sort == "newest"))
-    total = len(entries)
-    return entries[offset : offset + limit], total
+    if not subqueries:
+        return [], 0
+
+    combined = union_all(*subqueries).subquery() if len(subqueries) > 1 else subqueries[0].subquery()
+
+    total = int(db.scalar(select(func.count()).select_from(combined)) or 0)
+    if total == 0:
+        return [], 0
+
+    order_col = (
+        desc(combined.c.created_at) if sort == "newest" else combined.c.created_at.asc()
+    )
+    page_rows = db.execute(
+        select(combined.c.id, combined.c.record_type)
+        .order_by(order_col)
+        .limit(limit)
+        .offset(offset)
+    ).all()
+
+    corr_ids = [row.id for row in page_rows if row.record_type == "correction"]
+    trans_ids = [row.id for row in page_rows if row.record_type == "transformation"]
+
+    corr_map = (
+        {
+            r.id: r
+            for r in db.scalars(
+                select(CorrectionHistory).where(CorrectionHistory.id.in_(corr_ids))
+            ).all()
+        }
+        if corr_ids
+        else {}
+    )
+    trans_map = (
+        {
+            r.id: r
+            for r in db.scalars(
+                select(TransformationHistory).where(
+                    TransformationHistory.id.in_(trans_ids)
+                )
+            ).all()
+        }
+        if trans_ids
+        else {}
+    )
+
+    items: list[HistoryEntryResponse] = []
+    for row in page_rows:
+        if row.record_type == "correction" and row.id in corr_map:
+            items.append(_correction_to_history_entry(corr_map[row.id]))
+        elif row.record_type == "transformation" and row.id in trans_map:
+            items.append(_transformation_to_history_entry(trans_map[row.id]))
+
+    return items, total
+
+
+def cleanup_expired_records(db: Session) -> dict[str, int]:
+    """Delete expired/old revoked sessions and expired rate-limit buckets."""
+    now = datetime.now(timezone.utc)
+    revoked_cutoff = now - timedelta(days=7)
+
+    sessions_deleted = db.execute(
+        delete(UserSession).where(
+            (UserSession.expires_at < now)
+            | (
+                UserSession.revoked_at.is_not(None)
+                & (UserSession.revoked_at < revoked_cutoff)
+            )
+        )
+    ).rowcount or 0
+
+    buckets_deleted = db.execute(
+        delete(RateLimitBucket).where(RateLimitBucket.expires_at < now)
+    ).rowcount or 0
+
+    db.commit()
+    return {
+        "sessions_deleted": int(sessions_deleted),
+        "rate_limit_buckets_deleted": int(buckets_deleted),
+    }
 
 
 def get_history_entry(

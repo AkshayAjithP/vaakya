@@ -3,6 +3,12 @@ from typing import Annotated
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+_INSECURE_SECRET_MARKERS = {
+    "dev-insecure-secret-change-in-production",
+    "change-me-to-a-long-random-secret-in-production",
+    "dev-akshara-spudatha-local-secret-key-change-in-prod",
+}
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
@@ -16,8 +22,9 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
     ]
     max_input_length: int = 5000
+    frontend_dist_dir: str = ""
 
-    # OpenRouter AI Configuration (Phase 3)
+    # OpenRouter AI Configuration
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_model: str = "openai/gpt-4o-mini"
@@ -25,12 +32,25 @@ class Settings(BaseSettings):
     openrouter_max_retries: int = 2
     use_mock_ai: bool = True
 
-    # Database & Authentication (Phase 5)
+    # Database & Pooling (Neon PostgreSQL + Cloud Run)
     database_url: str = "postgresql+psycopg://akshay@localhost:5432/akshara_spudatha"
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
+    db_pool_recycle: int = 300
+    db_pool_timeout: int = 30
+    db_sslmode: str = ""
+
+    # Authentication & Session Security
     auth_secret_key: str = "dev-insecure-secret-change-in-production"
     auth_cookie_name: str = "akshara_session"
     auth_cookie_secure: bool = False
     auth_session_expire_hours: int = 168
+
+    # Shared Rate Limiting & Maintenance
+    rate_limit_enabled: bool = True
+    rate_limit_auth_per_minute: int = 15
+    rate_limit_ai_per_minute: int = 30
+    scheduler_secret: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -44,6 +64,10 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() == "production"
 
     def validate_openrouter_config(self) -> None:
         """Validate required OpenRouter settings when real AI mode is enabled."""
@@ -61,6 +85,26 @@ class Settings(BaseSettings):
             raise ValueError(
                 "OPENROUTER_BASE_URL is required when USE_MOCK_AI=false."
             )
+
+    def validate_production_config(self) -> None:
+        """Fail fast on insecure or incomplete configuration in production."""
+        if not self.is_production:
+            return
+
+        secret = self.auth_secret_key.strip()
+        if len(secret) < 32 or secret in _INSECURE_SECRET_MARKERS:
+            raise ValueError(
+                "AUTH_SECRET_KEY must be a strong secret (>= 32 chars) in production."
+            )
+        if not self.auth_cookie_secure:
+            raise ValueError(
+                "AUTH_COOKIE_SECURE must be true in production."
+            )
+        if not self.database_url.strip() or "localhost" in self.database_url:
+            raise ValueError(
+                "DATABASE_URL must point to the production PostgreSQL instance."
+            )
+        self.validate_openrouter_config()
 
 
 @lru_cache

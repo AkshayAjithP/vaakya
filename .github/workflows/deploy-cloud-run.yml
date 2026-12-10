@@ -1,0 +1,94 @@
+name: Deploy Akshara Spudatha to Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_REGION: ${{ vars.GCP_REGION }}
+  ARTIFACT_REGISTRY_REPO: ${{ vars.ARTIFACT_REGISTRY_REPO }}
+  CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+
+jobs:
+  test:
+    name: Backend & Frontend Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Run backend unit tests (mock mode)
+        working-directory: backend
+        env:
+          USE_MOCK_AI: "true"
+          RATE_LIMIT_ENABLED: "false"
+        run: pytest -v --ignore=tests/test_phase5_persistence.py --ignore=tests/test_phase6_2_production.py
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies & verify
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run test
+          npm run build
+
+  deploy:
+    name: Build & Deploy to Cloud Run
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build & Push Container with Cloud Build
+        run: |
+          IMAGE_URI="${GCP_REGION}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${ARTIFACT_REGISTRY_REPO}/akshara-spudatha:${{ github.sha }}"
+          gcloud builds submit --tag "${IMAGE_URI}" .
+          echo "IMAGE_URI=${IMAGE_URI}" >> "${GITHUB_ENV}"
+
+      - name: Deploy to Google Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.CLOUD_RUN_SERVICE }}
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMAGE_URI }}
+          flags: >-
+            --allow-unauthenticated
+            --port=8080
+            --min-instances=0
+            --max-instances=3
+            --memory=512Mi
+            --cpu=1
+            --set-env-vars=ENVIRONMENT=production,USE_MOCK_AI=false,AUTH_COOKIE_SECURE=true,RATE_LIMIT_ENABLED=true,DB_POOL_SIZE=3,DB_MAX_OVERFLOW=2,OPENROUTER_MODEL=${{ vars.OPENROUTER_MODEL }}
+            --set-secrets=DATABASE_URL=AKSHARA_DATABASE_URL:latest,AUTH_SECRET_KEY=AKSHARA_AUTH_SECRET_KEY:latest,OPENROUTER_API_KEY=AKSHARA_OPENROUTER_API_KEY:latest,SCHEDULER_SECRET=AKSHARA_SCHEDULER_SECRET:latest
