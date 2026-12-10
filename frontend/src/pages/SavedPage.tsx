@@ -1,5 +1,6 @@
-import { Bookmark, Check, Copy, Loader2, Search, Trash2 } from 'lucide-react';
+import { Check, Copy, Loader2, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import savedEmptyImg from '../assets/illustrations/saved-empty.png';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import {
   ApiError,
@@ -58,7 +59,14 @@ export function SavedPage({ isAuthenticated, onOpenAuth }: SavedPageProps) {
   if (!isAuthenticated) {
     return (
       <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-        <Bookmark className="mx-auto h-8 w-8 text-slate-400" />
+        <img
+          src={savedEmptyImg}
+          alt="Minimalist document card with bookmark ribbon for saved results"
+          width={112}
+          height={112}
+          loading="lazy"
+          className="mx-auto h-28 w-28 rounded-2xl object-contain"
+        />
         <h2 className="mt-3 text-base font-semibold text-slate-900">
           Sign in to access Saved Results
         </h2>
@@ -103,7 +111,15 @@ export function SavedPage({ isAuthenticated, onOpenAuth }: SavedPageProps) {
           Loading saved results…
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-xs text-slate-500">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-xs text-slate-500">
+          <img
+            src={savedEmptyImg}
+            alt="Minimalist document card with bookmark ribbon for saved results"
+            width={112}
+            height={112}
+            loading="lazy"
+            className="mx-auto mb-3 h-24 w-24 rounded-2xl object-contain"
+          />
           No saved results yet. Click <span className="font-medium text-slate-700">Save</span> on any generated result in Writing Studio.
         </div>
       ) : (

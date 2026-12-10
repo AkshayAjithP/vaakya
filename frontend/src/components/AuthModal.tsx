@@ -1,5 +1,6 @@
 import { AlertCircle, Loader2, Lock, Mail, User as UserIcon, X } from 'lucide-react';
 import { useState } from 'react';
+import authWelcomeImg from '../assets/illustrations/auth-welcome.png';
 import { ApiError, loginUser, registerUser } from '../services/api';
 import type { User } from '../types/writing';
 
@@ -77,6 +78,15 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
           >
             <X className="h-4 w-4" />
           </button>
+        </div>
+
+        <div className="mt-4 overflow-hidden rounded-xl border border-slate-100 bg-[#F8F9FB]">
+          <img
+            src={authWelcomeImg}
+            alt="Layered manuscript cards and calligraphy stroke representing your writing workspace"
+            loading="lazy"
+            className="h-24 w-full object-cover"
+          />
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">

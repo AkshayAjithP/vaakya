@@ -1,4 +1,5 @@
-import { AlertTriangle, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+import writingStudioEmptyImg from '../assets/illustrations/writing-studio-empty.png';
 import type {
   CorrectionResponse,
   ExplanationResponse,
@@ -129,11 +130,16 @@ export function ResultsSection({
   if (mode === 'grammar') {
     if (!result) {
       return (
-        <section className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <h2 className="mt-4 text-sm font-semibold text-slate-900">
+        <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+          <img
+            src={writingStudioEmptyImg}
+            alt="Minimalist fountain pen nib over a clean sheet of paper"
+            width={112}
+            height={112}
+            loading="lazy"
+            className="mx-auto h-28 w-28 rounded-2xl object-contain"
+          />
+          <h2 className="mt-3 text-sm font-semibold text-slate-900">
             Your refined writing will appear here
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
@@ -222,11 +228,16 @@ export function ResultsSection({
   if (!transformResult || transformResult.operation !== mode) {
     const emptyCopy = OPERATION_EMPTY_COPY[mode];
     return (
-      <section className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-          <Sparkles className="h-5 w-5" />
-        </div>
-        <h2 className="mt-4 text-sm font-semibold text-slate-900">
+      <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+        <img
+          src={writingStudioEmptyImg}
+          alt="Minimalist fountain pen nib over a clean sheet of paper"
+          width={112}
+          height={112}
+          loading="lazy"
+          className="mx-auto h-28 w-28 rounded-2xl object-contain"
+        />
+        <h2 className="mt-3 text-sm font-semibold text-slate-900">
           {emptyCopy.heading}
         </h2>
         <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
