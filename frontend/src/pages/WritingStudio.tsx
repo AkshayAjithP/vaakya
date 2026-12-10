@@ -1,0 +1,377 @@
+import { useEffect, useState } from 'react';
+import { AuthModal } from '../components/AuthModal';
+import { Header } from '../components/Header';
+import { ModeSelector } from '../components/ModeSelector';
+import { ResultsSection } from '../components/ResultsSection';
+import { Sidebar } from '../components/Sidebar';
+import { ToneSelector } from '../components/ToneSelector';
+import { TransformationPanel } from '../components/TransformationPanel';
+import { WritingEditor } from '../components/WritingEditor';
+import { HistoryPage } from './HistoryPage';
+import { PreferencesPage } from './PreferencesPage';
+import { SavedPage } from './SavedPage';
+import {
+  ApiError,
+  checkHealth,
+  correctText,
+  createSavedResult,
+  explainCorrections,
+  fetchPreferences,
+  getCurrentUser,
+  logoutUser,
+  transformText,
+} from '../services/api';
+import type {
+  AppPage,
+  CorrectionResponse,
+  ExplanationResponse,
+  SavedResultCreate,
+  ToneId,
+  TransformationResponse,
+  User,
+  UserPreferences,
+  WorkspaceMode,
+} from '../types/writing';
+import { AVAILABLE_TONES } from '../utils/tones';
+
+export function WritingStudio() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activePage, setActivePage] = useState<AppPage>('studio');
+  const [activeMode, setActiveMode] = useState<WorkspaceMode>('grammar');
+  const [inputText, setInputText] = useState('');
+  const [selectedTones, setSelectedTones] = useState<ToneId[]>([
+    'natural',
+    'polite',
+    'professional',
+  ]);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [customInstructions, setCustomInstructions] = useState('');
+  const [instructionsError, setInstructionsError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState<CorrectionResponse | null>(null);
+  const [transformResult, setTransformResult] = useState<TransformationResponse | null>(
+    null,
+  );
+  const [explanationResult, setExplanationResult] = useState<ExplanationResponse | null>(
+    null,
+  );
+  const [isExplaining, setIsExplaining] = useState(false);
+  const [explanationError, setExplanationError] = useState<string | null>(null);
+  const [isExplanationOpen, setIsExplanationOpen] = useState(false);
+  const [savedKeys, setSavedKeys] = useState<Record<string, boolean>>({});
+  const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [apiMode, setApiMode] = useState<string | undefined>(undefined);
+  const [user, setUser] = useState<User | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const applyPreferences = (prefs: UserPreferences) => {
+    setSelectedTones(prefs.preferred_tones);
+    setActiveMode(prefs.default_mode);
+  };
+
+  useEffect(() => {
+    let active = true;
+    checkHealth()
+      .then((health) => {
+        if (!active) return;
+        setApiStatus('online');
+        setApiMode(health.mode);
+      })
+      .catch(() => {
+        if (!active) return;
+        setApiStatus('offline');
+      });
+
+    getCurrentUser()
+      .then(async (currentUser) => {
+        if (!active) return;
+        setUser(currentUser);
+        try {
+          const prefs = await fetchPreferences();
+          if (active) applyPreferences(prefs);
+        } catch {
+          // Non-fatal
+        }
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAuthSuccess = async (authenticatedUser: User) => {
+    setUser(authenticatedUser);
+    try {
+      const prefs = await fetchPreferences();
+      applyPreferences(prefs);
+    } catch {
+      // Non-fatal
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+    } finally {
+      setUser(null);
+      setSavedKeys({});
+    }
+  };
+
+  const handleTextChange = (value: string) => {
+    setInputText(value);
+    if (validationError && value.trim().length > 0) {
+      setValidationError(null);
+    }
+  };
+
+  const handleClearText = () => {
+    setInputText('');
+    setValidationError(null);
+    setInstructionsError(null);
+    setApiError(null);
+    setResult(null);
+    setTransformResult(null);
+    setExplanationResult(null);
+    setExplanationError(null);
+    setIsExplanationOpen(false);
+    setSavedKeys({});
+  };
+
+  const handleSelectMode = (mode: WorkspaceMode) => {
+    setActiveMode(mode);
+    setValidationError(null);
+    setInstructionsError(null);
+    setApiError(null);
+  };
+
+  const handleInstructionsChange = (value: string) => {
+    setCustomInstructions(value);
+    if (instructionsError && value.trim().length > 0) {
+      setInstructionsError(null);
+    }
+  };
+
+  const handleToggleTone = (tone: ToneId) => {
+    setSelectedTones((prev) =>
+      prev.includes(tone) ? prev.filter((item) => item !== tone) : [...prev, tone],
+    );
+  };
+
+  const handleSelectAllTones = () => {
+    setSelectedTones(AVAILABLE_TONES.map((tone) => tone.id));
+  };
+
+  const handleClearTones = () => {
+    setSelectedTones([]);
+  };
+
+  const handleSubmit = async () => {
+    const trimmed = inputText.trim();
+    if (!trimmed) {
+      setValidationError('Please enter a sentence or paragraph before processing.');
+      return;
+    }
+
+    const trimmedInstructions = customInstructions.trim();
+    if (activeMode === 'custom' && !trimmedInstructions) {
+      setInstructionsError('Please enter custom instructions for how to rewrite your text.');
+      return;
+    }
+
+    setValidationError(null);
+    setInstructionsError(null);
+    setApiError(null);
+    setSavedKeys({});
+    setIsLoading(true);
+
+    try {
+      if (activeMode === 'grammar') {
+        setExplanationResult(null);
+        setExplanationError(null);
+        setIsExplanationOpen(false);
+        const response = await correctText({
+          text: trimmed,
+          tones: selectedTones,
+        });
+        setResult(response);
+      } else {
+        const response = await transformText({
+          text: trimmed,
+          operation: activeMode,
+          ...(activeMode === 'custom' ? { instructions: trimmedInstructions } : {}),
+        });
+        setTransformResult(response);
+      }
+      setApiStatus('online');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setApiError(err.message);
+      } else {
+        setApiError(
+          'Unable to reach the Akshara Spudatha backend. Make sure the FastAPI server is running on port 8000.',
+        );
+        setApiStatus('offline');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleExplain = async () => {
+    if (!result) return;
+    setIsExplanationOpen(true);
+    setExplanationError(null);
+    setIsExplaining(true);
+
+    try {
+      const explanation = await explainCorrections({
+        original_text: result.original_text,
+        corrected_text: result.grammar_only,
+      });
+      setExplanationResult(explanation);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setExplanationError(err.message);
+      } else {
+        setExplanationError(
+          'Unable to reach the Akshara Spudatha backend for explanations.',
+        );
+      }
+    } finally {
+      setIsExplaining(false);
+    }
+  };
+
+  const handleSaveResult = async (key: string, payload: SavedResultCreate) => {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      await createSavedResult(payload);
+      setSavedKeys((prev) => ({ ...prev, [key]: true }));
+    } catch {
+      // Ignore transient save error
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen bg-[#F8F9FB]">
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        activePage={activePage}
+        onNavigate={setActivePage}
+        onSelectSample={(sample) => {
+          setInputText(sample);
+          setValidationError(null);
+          setApiError(null);
+        }}
+        user={user}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onLogout={() => void handleLogout()}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header
+          onOpenSidebar={() => setSidebarOpen(true)}
+          apiStatus={apiStatus}
+          apiMode={apiMode}
+          activePage={activePage}
+          user={user}
+          onOpenAuth={() => setAuthModalOpen(true)}
+        />
+
+        <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {activePage === 'studio' && (
+            <>
+              <ModeSelector
+                activeMode={activeMode}
+                onSelectMode={handleSelectMode}
+                disabled={isLoading}
+              />
+
+              <WritingEditor
+                value={inputText}
+                onChange={handleTextChange}
+                onClear={handleClearText}
+                validationError={validationError}
+                disabled={isLoading}
+              />
+
+              {activeMode === 'grammar' ? (
+                <ToneSelector
+                  selectedTones={selectedTones}
+                  onToggleTone={handleToggleTone}
+                  onSelectAll={handleSelectAllTones}
+                  onClearSelection={handleClearTones}
+                  onSubmit={() => void handleSubmit()}
+                  isLoading={isLoading}
+                />
+              ) : (
+                <TransformationPanel
+                  operation={activeMode}
+                  instructions={customInstructions}
+                  onInstructionsChange={handleInstructionsChange}
+                  instructionsError={instructionsError}
+                  onSubmit={() => void handleSubmit()}
+                  isLoading={isLoading}
+                />
+              )}
+
+              <ResultsSection
+                mode={activeMode}
+                result={result}
+                transformResult={transformResult}
+                isLoading={isLoading}
+                error={apiError}
+                onRetry={() => void handleSubmit()}
+                explanationResult={explanationResult}
+                isExplaining={isExplaining}
+                explanationError={explanationError}
+                isExplanationOpen={isExplanationOpen}
+                onExplain={() => void handleExplain()}
+                onToggleExplanation={() => setIsExplanationOpen((prev) => !prev)}
+                savedKeys={savedKeys}
+                onSaveResult={(key, payload) => void handleSaveResult(key, payload)}
+              />
+            </>
+          )}
+
+          {activePage === 'history' && (
+            <HistoryPage
+              isAuthenticated={Boolean(user)}
+              onOpenAuth={() => setAuthModalOpen(true)}
+            />
+          )}
+
+          {activePage === 'saved' && (
+            <SavedPage
+              isAuthenticated={Boolean(user)}
+              onOpenAuth={() => setAuthModalOpen(true)}
+            />
+          )}
+
+          {activePage === 'preferences' && (
+            <PreferencesPage
+              isAuthenticated={Boolean(user)}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onPreferencesSaved={applyPreferences}
+            />
+          )}
+        </main>
+      </div>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={(u) => void handleAuthSuccess(u)}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,87 @@
+import { AlertCircle, Eraser, FileText } from 'lucide-react';
+import { MAX_INPUT_CHARS, SAMPLE_PROMPTS } from '../utils/tones';
+
+interface WritingEditorProps {
+  value: string;
+  onChange: (value: string) => void;
+  onClear: () => void;
+  validationError: string | null;
+  disabled?: boolean;
+}
+
+export function WritingEditor({
+  value,
+  onChange,
+  onClear,
+  validationError,
+  disabled = false,
+}: WritingEditorProps) {
+  const charCount = value.length;
+  const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
+          <FileText className="h-4 w-4 text-slate-400" />
+          <span>Original Text</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {!value && (
+            <button
+              type="button"
+              onClick={() => onChange(SAMPLE_PROMPTS[0].text)}
+              disabled={disabled}
+              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+            >
+              Try Example
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={disabled || value.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Eraser className="h-3.5 w-3.5" />
+            Clear Text
+          </button>
+        </div>
+      </div>
+
+      <div className="p-5">
+        <label htmlFor="writing-input" className="sr-only">
+          Enter text to correct and rewrite
+        </label>
+        <textarea
+          id="writing-input"
+          rows={6}
+          value={value}
+          maxLength={MAX_INPUT_CHARS}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Paste or type a sentence or paragraph here. For example: I am not feeling good, can I take a leave tomorrow and Friday?"
+          className="w-full resize-y border-0 bg-transparent text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60"
+        />
+
+        {validationError && (
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{validationError}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between border-t border-slate-100 px-5 py-2.5 text-xs text-slate-500">
+        <span>{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
+        <span className={charCount >= MAX_INPUT_CHARS ? 'font-medium text-amber-600' : ''}>
+          {charCount.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()} characters
+        </span>
+      </div>
+    </section>
+  );
+}

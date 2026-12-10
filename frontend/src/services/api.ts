@@ -1,0 +1,179 @@
+import type {
+  AuthResponse,
+  CorrectionRequest,
+  CorrectionResponse,
+  ExplanationRequest,
+  ExplanationResponse,
+  HealthResponse,
+  HistoryEntry,
+  HistoryListResponse,
+  SavedResult,
+  SavedResultCreate,
+  SavedResultListResponse,
+  TransformationRequest,
+  TransformationResponse,
+  UsageSummary,
+  User,
+  UserPreferences,
+  UserPreferenceUpdate,
+} from '../types/writing';
+
+const API_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api/v1';
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status = 500) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: 'include',
+    ...init,
+    headers: {
+      Accept: 'application/json',
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(init.headers || {}),
+    },
+  });
+
+  if (!response.ok) {
+    let message = 'Request failed.';
+    try {
+      const data = (await response.json()) as {
+        detail?: string | Array<{ msg?: string }>;
+      };
+      if (typeof data.detail === 'string') {
+        message = data.detail;
+      } else if (Array.isArray(data.detail) && data.detail[0]?.msg) {
+        message = data.detail[0].msg;
+      }
+    } catch {
+      // Keep fallback message
+    }
+    throw new ApiError(message, response.status);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return (await response.json()) as T;
+}
+
+export function checkHealth(): Promise<HealthResponse> {
+  return requestJson<HealthResponse>('/health');
+}
+
+export function correctText(payload: CorrectionRequest): Promise<CorrectionResponse> {
+  return requestJson<CorrectionResponse>('/correct', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function transformText(
+  payload: TransformationRequest,
+): Promise<TransformationResponse> {
+  return requestJson<TransformationResponse>('/transform', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function explainCorrections(
+  payload: ExplanationRequest,
+): Promise<ExplanationResponse> {
+  return requestJson<ExplanationResponse>('/explain', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function registerUser(payload: {
+  email: string;
+  full_name: string;
+  password: string;
+}): Promise<AuthResponse> {
+  return requestJson<AuthResponse>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginUser(payload: {
+  email: string;
+  password: string;
+}): Promise<AuthResponse> {
+  return requestJson<AuthResponse>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function logoutUser(): Promise<{ message: string }> {
+  return requestJson<{ message: string }>('/auth/logout', { method: 'POST' });
+}
+
+export function getCurrentUser(): Promise<User> {
+  return requestJson<User>('/auth/me');
+}
+
+export function fetchHistory(params: {
+  search?: string;
+  operation?: string;
+  sort?: 'newest' | 'oldest';
+}): Promise<HistoryListResponse> {
+  const query = new URLSearchParams();
+  if (params.search) query.set('search', params.search);
+  if (params.operation) query.set('operation', params.operation);
+  if (params.sort) query.set('sort', params.sort);
+  const qs = query.toString();
+  return requestJson<HistoryListResponse>(`/history${qs ? `?${qs}` : ''}`);
+}
+
+export function fetchHistoryDetail(id: string): Promise<HistoryEntry> {
+  return requestJson<HistoryEntry>(`/history/${id}`);
+}
+
+export function deleteHistoryRecord(id: string): Promise<void> {
+  return requestJson<void>(`/history/${id}`, { method: 'DELETE' });
+}
+
+export function fetchSavedResults(search?: string): Promise<SavedResultListResponse> {
+  const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+  return requestJson<SavedResultListResponse>(`/saved${qs}`);
+}
+
+export function createSavedResult(payload: SavedResultCreate): Promise<SavedResult> {
+  return requestJson<SavedResult>('/saved', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteSavedResult(id: string): Promise<void> {
+  return requestJson<void>(`/saved/${id}`, { method: 'DELETE' });
+}
+
+export function fetchPreferences(): Promise<UserPreferences> {
+  return requestJson<UserPreferences>('/preferences');
+}
+
+export function updatePreferences(
+  payload: UserPreferenceUpdate,
+): Promise<UserPreferences> {
+  return requestJson<UserPreferences>('/preferences', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchUsageSummary(): Promise<UsageSummary> {
+  return requestJson<UsageSummary>('/usage');
+}
