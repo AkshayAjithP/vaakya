@@ -15,6 +15,18 @@ const PAGE_TITLES: Record<AppPage, { title: string; subtitle: string }> = {
     title: 'Writing Studio',
     subtitle: 'Grammar correction, tone rewriting, and advanced transformations',
   },
+  email: {
+    title: 'AI Email Writer',
+    subtitle: 'Turn a quick topic and rough notes into a polished, ready-to-send email',
+  },
+  'smart-reply': {
+    title: 'Smart Reply Generator',
+    subtitle: 'Generate context-aware replies from incoming messages, key points, and your intention',
+  },
+  translate: {
+    title: 'AI Translator',
+    subtitle: 'Translate across English, Malayalam, Hindi, Marathi, and Manglish',
+  },
   history: {
     title: 'Correction History',
     subtitle: 'Search, filter, and revisit your past writing sessions',
@@ -26,6 +38,10 @@ const PAGE_TITLES: Record<AppPage, { title: string; subtitle: string }> = {
   preferences: {
     title: 'Preferences & Usage',
     subtitle: 'Customize default tones, workspace settings, and view AI usage',
+  },
+  about: {
+    title: 'About Akshara Spudatha',
+    subtitle: 'The human–AI collaboration behind the writing assistant',
   },
 };
 
@@ -61,7 +77,7 @@ export function Header({
   const pageMeta = PAGE_TITLES[activePage];
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur-sm sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3.5 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.06)] backdrop-blur-md sm:px-6 lg:px-8">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -84,7 +100,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenAuth}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="btn-3d-secondary inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700"
           >
             <LogIn className="h-3.5 w-3.5" />
             Sign In
@@ -92,7 +108,7 @@ export function Header({
         )}
 
         <div
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${statusStyles.badge}`}
+          className={`badge-3d inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${statusStyles.badge}`}
         >
           <span className={`h-2 w-2 rounded-full ${statusStyles.dot}`} />
           <span>{statusStyles.label}</span>

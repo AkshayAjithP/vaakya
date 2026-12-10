@@ -2,6 +2,8 @@ import type {
   AuthResponse,
   CorrectionRequest,
   CorrectionResponse,
+  EmailGenerateRequest,
+  EmailGenerateResponse,
   ExplanationRequest,
   ExplanationResponse,
   HealthResponse,
@@ -10,8 +12,12 @@ import type {
   SavedResult,
   SavedResultCreate,
   SavedResultListResponse,
+  SmartReplyRequest,
+  SmartReplyResponse,
   TransformationRequest,
   TransformationResponse,
+  TranslationRequest,
+  TranslationResponse,
   UsageSummary,
   User,
   UserPreferences,
@@ -90,6 +96,33 @@ export function explainCorrections(
   payload: ExplanationRequest,
 ): Promise<ExplanationResponse> {
   return requestJson<ExplanationResponse>('/explain', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function generateEmail(
+  payload: EmailGenerateRequest,
+): Promise<EmailGenerateResponse> {
+  return requestJson<EmailGenerateResponse>('/email/generate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function translateText(
+  payload: TranslationRequest,
+): Promise<TranslationResponse> {
+  return requestJson<TranslationResponse>('/translate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function generateSmartReply(
+  payload: SmartReplyRequest,
+): Promise<SmartReplyResponse> {
+  return requestJson<SmartReplyResponse>('/smart-reply', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

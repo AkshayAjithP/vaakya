@@ -111,7 +111,7 @@ export function HistoryPage({ isAuthenticated, onOpenAuth }: HistoryPageProps) {
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <section className="surface-3d flex flex-wrap items-center gap-3 rounded-2xl border p-4">
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
           <input
@@ -172,10 +172,10 @@ export function HistoryPage({ isAuthenticated, onOpenAuth }: HistoryPageProps) {
                   key={item.id}
                   type="button"
                   onClick={() => setSelected(item)}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${
+                  className={`surface-3d surface-3d-interactive w-full rounded-2xl border p-4 text-left ${
                     isSelected
                       ? 'border-indigo-500 bg-indigo-50/40 ring-1 ring-indigo-500/20'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -196,7 +196,7 @@ export function HistoryPage({ isAuthenticated, onOpenAuth }: HistoryPageProps) {
 
           <div className="lg:col-span-7">
             {selected && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="surface-3d animate-surface-in rounded-2xl border p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                   <div>
                     <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">

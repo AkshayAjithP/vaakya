@@ -4,12 +4,18 @@ from app.prompts import PromptMessages
 from app.providers.base import (
     BaseCorrectionProvider,
     ProviderBatchResult,
+    ProviderEmailResult,
     ProviderExplanationResult,
+    ProviderSmartReplyResult,
     ProviderTransformResult,
+    ProviderTranslationResult,
 )
 from app.schemas.correction import TONE_METADATA, ToneOption, ToneRewriteResult
+from app.schemas.email import EmailTone
 from app.schemas.explanations import ExplanationItem
+from app.schemas.smart_reply import ReplyTone
 from app.schemas.transformations import TransformationItem, TransformationOperation
+from app.schemas.translation import TargetLanguage
 
 
 class MockCorrectionProvider(BaseCorrectionProvider):
@@ -336,3 +342,218 @@ class MockCorrectionProvider(BaseCorrectionProvider):
                 )
             )
         return items
+
+    async def generate_email(
+        self,
+        topic: str,
+        key_points: str,
+        tone: EmailTone,
+        prompt: PromptMessages,
+    ) -> ProviderEmailResult:
+        _ = prompt
+        clean_topic = topic.strip().rstrip(".")
+        lines = [
+            ln.lstrip("-•* ").strip()
+            for ln in key_points.splitlines()
+            if ln.strip()
+        ]
+        summary = " ".join(
+            self._clean_paragraph_grammar(ln) for ln in lines
+        )
+
+        greeting = {
+            EmailTone.PROFESSIONAL: "Hi [Recipient Name],",
+            EmailTone.FORMAL: "Dear [Recipient Name],",
+            EmailTone.FRIENDLY: "Hi [Recipient Name]!",
+            EmailTone.POLITE: "Hello [Recipient Name],",
+            EmailTone.CONCISE: "Hi [Recipient Name],",
+        }[tone]
+
+        closing = {
+            EmailTone.PROFESSIONAL: "Best regards,\n[Your Name]",
+            EmailTone.FORMAL: "Sincerely,\n[Your Name]",
+            EmailTone.FRIENDLY: "Warm regards,\n[Your Name]",
+            EmailTone.POLITE: "Kind regards,\n[Your Name]",
+            EmailTone.CONCISE: "Thanks,\n[Your Name]",
+        }[tone]
+
+        subject = clean_topic[0].upper() + clean_topic[1:] if clean_topic else "Follow-up"
+        if tone == EmailTone.FORMAL:
+            body = f"{greeting}\n\nI am writing regarding {clean_topic.lower()}. {summary}\n\nThank you for your time and consideration.\n\n{closing}"
+        elif tone == EmailTone.FRIENDLY:
+            body = f"{greeting}\n\nHope you're doing well! I wanted to reach out about {clean_topic.lower()}. {summary}\n\n{closing}"
+        elif tone == EmailTone.POLITE:
+            body = f"{greeting}\n\nI hope this message finds you well. Regarding {clean_topic.lower()}, {summary[0].lower() + summary[1:] if len(summary) > 1 else summary}\n\nThank you very much for your understanding.\n\n{closing}"
+        elif tone == EmailTone.CONCISE:
+            body = f"{greeting}\n\n{summary}\n\n{closing}"
+        else:
+            body = f"{greeting}\n\nI am writing to follow up on {clean_topic.lower()}. {summary}\n\nPlease let me know if you need any further details.\n\n{closing}"
+
+        return ProviderEmailResult(
+            subject=subject,
+            body=body,
+            model_used=self.model_name,
+            is_mock=self.is_mock,
+            usage=None,
+        )
+
+    _MANGLISH_EXAMPLES: dict[str, str] = {
+        "ഞാൻ ഇന്ന് ഓഫീസിൽ വരില്ല. എനിക്ക് സുഖമില്ല.": "Njan innu office-il varilla. Enikku sukhamilla.",
+        "നിങ്ങൾ എപ്പോൾ വരും?": "Ningal eppol varum?",
+        "എനിക്ക് ഈ ജോലി പൂർത്തിയാക്കണം.": "Enikku ee joli poorthiyakkanam.",
+    }
+
+    _MALAYALAM_TRANSLITERATION_MAP: dict[str, str] = {
+        "അ": "a", "ആ": "aa", "ഇ": "i", "ഈ": "ee", "ഉ": "u", "ഊ": "oo",
+        "എ": "e", "ഏ": "e", "ഐ": "ai", "ഒ": "o", "ഓ": "o", "ഔ": "au",
+        "ക": "ka", "ഖ": "kha", "ഗ": "ga", "ഘ": "gha", "ങ": "nga",
+        "ച": "cha", "ഛ": "chha", "ജ": "ja", "ഝ": "jha", "ഞ": "nja",
+        "ട": "ta", "ഠ": "tha", "ഡ": "da", "ഢ": "dha", "ണ": "na",
+        "ത": "tha", "ഥ": "tha", "ദ": "da", "ധ": "dha", "ന": "na",
+        "പ": "pa", "ഫ": "pha", "ബ": "ba", "ഭ": "bha", "മ": "ma",
+        "യ": "ya", "ര": "ra", "ല": "la", "വ": "va", "ശ": "sha",
+        "ഷ": "sha", "സ": "sa", "ഹ": "ha", "ള": "la", "ഴ": "zha", "റ": "ra",
+        "ാ": "aa", "ി": "i", "ീ": "ee", "ു": "u", "ൂ": "oo",
+        "െ": "e", "േ": "e", "ൈ": "ai", "ൊ": "o", "ോ": "o", "ൗ": "au",
+        "ം": "m", "ഃ": "h", "്": "", "ൻ": "n", "ൽ": "l", "ൾ": "l", "ർ": "r", "ൺ": "n",
+    }
+
+    async def generate_translation(
+        self,
+        text: str,
+        target_language: TargetLanguage,
+        prompt: PromptMessages,
+    ) -> ProviderTranslationResult:
+        _ = prompt
+        clean = text.strip()
+        detected = self._detect_source_language(clean)
+
+        if target_language == TargetLanguage.MANGLISH:
+            if clean in self._MANGLISH_EXAMPLES:
+                translated = self._MANGLISH_EXAMPLES[clean]
+            elif detected == "Malayalam":
+                translated = self._transliterate_malayalam_to_manglish(clean)
+            else:
+                translated = "Njan ithu Manglish-il parayunnu: " + clean
+        elif target_language == TargetLanguage.ENGLISH:
+            if clean == "ഞാൻ ഇന്ന് ഓഫീസിൽ വരില്ല. എനിക്ക് സുഖമില്ല.":
+                translated = "I will not come to the office today. I am not feeling well."
+            elif clean == "നിങ്ങൾ എപ്പോൾ വരും?":
+                translated = "When will you come?"
+            else:
+                translated = self._clean_paragraph_grammar(clean) if detected == "English" else f"[English] {clean}"
+        elif target_language == TargetLanguage.MALAYALAM:
+            translated = (
+                "ഞാൻ ഇന്ന് ഓഫീസിൽ വരില്ല. എനിക്ക് സുഖമില്ല."
+                if "not feeling" in clean.lower() or "office" in clean.lower()
+                else f"മലയാളം വിവർത്തനം: {clean}"
+            )
+        elif target_language == TargetLanguage.HINDI:
+            translated = f"हिन्दी अनुवाद: {clean}"
+        elif target_language == TargetLanguage.MARATHI:
+            translated = f"मराठी भाषांतर: {clean}"
+        else:
+            translated = clean
+
+        return ProviderTranslationResult(
+            detected_source_language=detected,
+            translated_text=translated,
+            model_used=self.model_name,
+            is_mock=self.is_mock,
+            usage=None,
+        )
+
+    @staticmethod
+    def _detect_source_language(text: str) -> str:
+        if any("\u0d00" <= ch <= "\u0d7f" for ch in text):
+            return "Malayalam"
+        if any("\u0900" <= ch <= "\u097f" for ch in text):
+            return "Hindi / Marathi"
+        return "English"
+
+    def _transliterate_malayalam_to_manglish(self, text: str) -> str:
+        out: list[str] = []
+        for ch in text:
+            if ch in self._MALAYALAM_TRANSLITERATION_MAP:
+                out.append(self._MALAYALAM_TRANSLITERATION_MAP[ch])
+            elif "\u0d00" <= ch <= "\u0d7f":
+                continue
+            else:
+                out.append(ch)
+        result = "".join(out).strip()
+        return result or "Manglish output"
+
+    async def generate_smart_reply(
+        self,
+        incoming_message: str,
+        intended_reply: str | None,
+        key_points: list[str],
+        tone: ReplyTone,
+        prompt: PromptMessages,
+    ) -> ProviderSmartReplyResult:
+        _ = prompt
+        segments: list[str] = []
+        if intended_reply and intended_reply.strip():
+            segments.append(self._ensure_sentence(intended_reply.strip()))
+        for point in key_points:
+            cleaned = point.strip()
+            if cleaned and cleaned.lower() not in {s.lower().rstrip(".!?") for s in segments}:
+                segments.append(self._ensure_sentence(cleaned))
+
+        body_text = " ".join(segments) if segments else "Thank you for your message."
+        combined_lower = f"{intended_reply or ''} {' '.join(key_points)}".lower()
+
+        needs_clarification = False
+        clarification_note: str | None = None
+        if (
+            ("confirmed" in combined_lower and "cancelled" in combined_lower)
+            or ("approve" in combined_lower and "reject" in combined_lower)
+            or ("???" in combined_lower)
+        ):
+            needs_clarification = True
+            clarification_note = (
+                "Some of your key points or notes appear to conflict. "
+                "Please review and clarify before sending."
+            )
+
+        is_email_like = len(incoming_message) > 160 or "dear " in incoming_message.lower()
+        tone_prefixes: dict[ReplyTone, str] = {
+            ReplyTone.PROFESSIONAL: "Hi,\n\n" if is_email_like else "Hi, ",
+            ReplyTone.FORMAL: "Dear Sender,\n\n",
+            ReplyTone.FRIENDLY: "Hey! ",
+            ReplyTone.POLITE: "Hi, thank you for reaching out. ",
+            ReplyTone.CASUAL: "Hey, ",
+            ReplyTone.CONFIDENT: "Hi — ",
+            ReplyTone.DIPLOMATIC: "Thank you for sharing this. ",
+            ReplyTone.CONCISE: "",
+        }
+        tone_closings: dict[ReplyTone, str] = {
+            ReplyTone.PROFESSIONAL: "\n\nBest regards," if is_email_like else "",
+            ReplyTone.FORMAL: "\n\nSincerely,",
+            ReplyTone.FRIENDLY: " Let me know if you need anything else!",
+            ReplyTone.POLITE: " Please let me know if this works for you.",
+            ReplyTone.CASUAL: " Let me know what you think!",
+            ReplyTone.CONFIDENT: "",
+            ReplyTone.DIPLOMATIC: " Happy to discuss further if needed.",
+            ReplyTone.CONCISE: "",
+        }
+
+        reply = f"{tone_prefixes[tone]}{body_text}{tone_closings[tone]}".strip()
+
+        return ProviderSmartReplyResult(
+            reply=reply,
+            needs_clarification=needs_clarification,
+            clarification_note=clarification_note,
+            model_used=self.model_name,
+            is_mock=self.is_mock,
+            usage=None,
+        )
+
+    @staticmethod
+    def _ensure_sentence(text: str) -> str:
+        if not text:
+            return ""
+        capitalized = text[0].upper() + text[1:]
+        if capitalized[-1] not in ".!?":
+            capitalized += "."
+        return capitalized

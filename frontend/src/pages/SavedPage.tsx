@@ -86,7 +86,7 @@ export function SavedPage({ isAuthenticated, onOpenAuth }: SavedPageProps) {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <section className="surface-3d rounded-2xl border p-4">
         <div className="relative">
           <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
           <input
@@ -127,7 +127,7 @@ export function SavedPage({ isAuthenticated, onOpenAuth }: SavedPageProps) {
           {items.map((item) => (
             <article
               key={item.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+              className="surface-3d surface-3d-interactive animate-surface-in flex flex-col justify-between rounded-2xl border p-5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">

@@ -5,14 +5,20 @@ from typing import Any, Callable, TypeVar
 import httpx
 from app.core.config import Settings
 from app.prompts import PromptMessages, build_correction_json_schema
+from app.prompts.email import build_email_json_schema
 from app.prompts.explanations import build_explanation_json_schema
+from app.prompts.smart_reply import build_smart_reply_json_schema
 from app.prompts.transformations import build_transformation_json_schema
+from app.prompts.translation import build_translation_json_schema
 from app.providers.base import (
     BaseCorrectionProvider,
     ProviderBatchResult,
+    ProviderEmailResult,
     ProviderExecutionError,
     ProviderExplanationResult,
+    ProviderSmartReplyResult,
     ProviderTransformResult,
+    ProviderTranslationResult,
 )
 from app.schemas.correction import (
     TONE_METADATA,
@@ -20,8 +26,11 @@ from app.schemas.correction import (
     ToneRewriteResult,
     UsageMetadata,
 )
+from app.schemas.email import EmailTone
 from app.schemas.explanations import ExplanationItem
+from app.schemas.smart_reply import ReplyTone
 from app.schemas.transformations import TransformationItem, TransformationOperation
+from app.schemas.translation import TargetLanguage
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +94,51 @@ class OpenRouterProvider(BaseCorrectionProvider):
             prompt=prompt,
             json_schema=json_schema,
             parser=self._parse_explanation_response,
+        )
+
+    async def generate_email(
+        self,
+        topic: str,
+        key_points: str,
+        tone: EmailTone,
+        prompt: PromptMessages,
+    ) -> ProviderEmailResult:
+        _ = (topic, key_points, tone)
+        json_schema = build_email_json_schema()
+        return await self._execute_structured_request(
+            prompt=prompt,
+            json_schema=json_schema,
+            parser=self._parse_email_response,
+        )
+
+    async def generate_translation(
+        self,
+        text: str,
+        target_language: TargetLanguage,
+        prompt: PromptMessages,
+    ) -> ProviderTranslationResult:
+        _ = (text, target_language)
+        json_schema = build_translation_json_schema()
+        return await self._execute_structured_request(
+            prompt=prompt,
+            json_schema=json_schema,
+            parser=self._parse_translation_response,
+        )
+
+    async def generate_smart_reply(
+        self,
+        incoming_message: str,
+        intended_reply: str | None,
+        key_points: list[str],
+        tone: ReplyTone,
+        prompt: PromptMessages,
+    ) -> ProviderSmartReplyResult:
+        _ = (incoming_message, intended_reply, key_points, tone)
+        json_schema = build_smart_reply_json_schema()
+        return await self._execute_structured_request(
+            prompt=prompt,
+            json_schema=json_schema,
+            parser=self._parse_smart_reply_response,
         )
 
     async def _execute_structured_request(
@@ -395,6 +449,79 @@ class OpenRouterProvider(BaseCorrectionProvider):
 
         return ProviderExplanationResult(
             explanations=items,
+            model_used=model_used,
+            is_mock=False,
+            usage=usage,
+        )
+
+    def _parse_email_response(self, data: dict[str, Any]) -> ProviderEmailResult:
+        parsed, model_used, usage = self._extract_json_object_and_meta(data)
+
+        subject = parsed.get("subject")
+        body = parsed.get("body")
+        if not isinstance(subject, str) or not subject.strip():
+            raise ProviderExecutionError("AI response is missing a valid email 'subject'.")
+        if not isinstance(body, str) or not body.strip():
+            raise ProviderExecutionError("AI response is missing a valid email 'body'.")
+
+        return ProviderEmailResult(
+            subject=subject.strip(),
+            body=body.strip(),
+            model_used=model_used,
+            is_mock=False,
+            usage=usage,
+        )
+
+    def _parse_translation_response(self, data: dict[str, Any]) -> ProviderTranslationResult:
+        parsed, model_used, usage = self._extract_json_object_and_meta(data)
+
+        detected = parsed.get("detected_source_language")
+        translated = parsed.get("translated_text")
+        if not isinstance(detected, str) or not detected.strip():
+            raise ProviderExecutionError(
+                "AI response is missing a valid 'detected_source_language'."
+            )
+        if not isinstance(translated, str) or not translated.strip():
+            raise ProviderExecutionError(
+                "AI response is missing a valid 'translated_text'."
+            )
+
+        return ProviderTranslationResult(
+            detected_source_language=detected.strip(),
+            translated_text=translated.strip(),
+            model_used=model_used,
+            is_mock=False,
+            usage=usage,
+        )
+
+    def _parse_smart_reply_response(self, data: dict[str, Any]) -> ProviderSmartReplyResult:
+        parsed, model_used, usage = self._extract_json_object_and_meta(data)
+
+        reply = parsed.get("reply")
+        needs_clarification = parsed.get("needs_clarification")
+        clarification_note = parsed.get("clarification_note")
+
+        if not isinstance(reply, str) or not reply.strip():
+            raise ProviderExecutionError("AI response is missing a valid 'reply'.")
+        if not isinstance(needs_clarification, bool):
+            raise ProviderExecutionError(
+                "AI response is missing a valid boolean 'needs_clarification'."
+            )
+        if clarification_note is not None and not isinstance(clarification_note, str):
+            raise ProviderExecutionError("Invalid 'clarification_note' field in smart reply.")
+
+        cleaned_note = (
+            clarification_note.strip()
+            if isinstance(clarification_note, str) and clarification_note.strip()
+            else None
+        )
+        if not needs_clarification:
+            cleaned_note = None
+
+        return ProviderSmartReplyResult(
+            reply=reply.strip(),
+            needs_clarification=needs_clarification,
+            clarification_note=cleaned_note,
             model_used=model_used,
             is_mock=False,
             usage=usage,

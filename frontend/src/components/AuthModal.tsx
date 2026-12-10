@@ -60,7 +60,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="surface-3d animate-surface-in w-full max-w-md rounded-2xl border p-6 shadow-2xl">
         <div className="flex items-center justify-between">
           <div>
             <h2 id="auth-modal-title" className="text-base font-semibold text-slate-900">
@@ -89,7 +89,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
           />
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+        <div className="inset-3d mt-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200/70 p-1">
           <button
             type="button"
             onClick={() => {
@@ -184,7 +184,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+            className="btn-3d-primary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium text-white disabled:opacity-60"
           >
             {isSubmitting ? (
               <>

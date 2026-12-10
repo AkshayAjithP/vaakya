@@ -45,6 +45,33 @@ class FailingGrammarProvider(BaseCorrectionProvider):
     ):
         raise RuntimeError("Simulated provider outage")
 
+    async def generate_email(
+        self,
+        topic: str,
+        key_points: str,
+        tone,
+        prompt: PromptMessages,
+    ):
+        raise RuntimeError("Simulated provider outage")
+
+    async def generate_translation(
+        self,
+        text: str,
+        target_language,
+        prompt: PromptMessages,
+    ):
+        raise RuntimeError("Simulated provider outage")
+
+    async def generate_smart_reply(
+        self,
+        incoming_message: str,
+        intended_reply: str | None,
+        key_points: list[str],
+        tone,
+        prompt: PromptMessages,
+    ):
+        raise RuntimeError("Simulated provider outage")
+
 
 def test_1_grammar_only_zero_selected_tones():
     res = client.post("/api/v1/correct", json={"text": "she go to work yesterday", "tones": []})

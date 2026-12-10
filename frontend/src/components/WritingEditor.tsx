@@ -20,7 +20,7 @@ export function WritingEditor({
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <section className="surface-3d rounded-2xl border">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
           <FileText className="h-4 w-4 text-slate-400" />
@@ -33,7 +33,7 @@ export function WritingEditor({
               type="button"
               onClick={() => onChange(SAMPLE_PROMPTS[0].text)}
               disabled={disabled}
-              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+              className="btn-3d-secondary rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 disabled:opacity-50"
             >
               Try Example
             </button>
@@ -42,7 +42,7 @@ export function WritingEditor({
             type="button"
             onClick={onClear}
             disabled={disabled || value.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-3d-secondary inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Eraser className="h-3.5 w-3.5" />
             Clear Text
@@ -50,20 +50,22 @@ export function WritingEditor({
         </div>
       </div>
 
-      <div className="p-5">
+      <div className="p-4 sm:p-5">
         <label htmlFor="writing-input" className="sr-only">
           Enter text to correct and rewrite
         </label>
-        <textarea
-          id="writing-input"
-          rows={6}
-          value={value}
-          maxLength={MAX_INPUT_CHARS}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Paste or type a sentence or paragraph here. For example: I am not feeling good, can I take a leave tomorrow and Friday?"
-          className="w-full resize-y border-0 bg-transparent text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60"
-        />
+        <div className="inset-3d rounded-xl border border-slate-200/80 p-3.5 transition focus-within:border-indigo-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/15">
+          <textarea
+            id="writing-input"
+            rows={6}
+            value={value}
+            maxLength={MAX_INPUT_CHARS}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="Paste or type a sentence or paragraph here. For example: I am not feeling good, can I take a leave tomorrow and Friday?"
+            className="w-full resize-y border-0 bg-transparent text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60"
+          />
+        </div>
 
         {validationError && (
           <div

@@ -29,10 +29,12 @@ export function ExplanationPanel({
   const hasLoaded = data !== null;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div className="surface-3d animate-surface-in rounded-2xl border">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
         <div className="flex items-center gap-2.5">
-          <BookOpenCheck className="h-4 w-4 text-indigo-600" />
+          <div className="badge-3d flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <BookOpenCheck className="h-4 w-4" />
+          </div>
           <div>
             <p className="text-xs font-semibold text-slate-900">
               Grammar Explanations
@@ -48,7 +50,7 @@ export function ExplanationPanel({
             <button
               type="button"
               onClick={onExplain}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100"
+              className="btn-3d-secondary inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100/80"
             >
               Explain Corrections
             </button>
@@ -58,7 +60,7 @@ export function ExplanationPanel({
             <button
               type="button"
               onClick={onToggleOpen}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              className="btn-3d-secondary inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
             >
               {isOpen ? (
                 <>
@@ -116,7 +118,7 @@ export function ExplanationPanel({
               {data.explanations.map((item, idx) => (
                 <div
                   key={`${item.original}-${item.corrected}-${idx}`}
-                  className="rounded-xl border border-slate-200/90 bg-slate-50/50 p-4"
+                  className="surface-3d surface-3d-interactive rounded-xl border p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">

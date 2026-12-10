@@ -27,8 +27,8 @@ export function ResultCard({
 
   return (
     <article
-      className={`rounded-2xl border bg-white p-5 shadow-xs transition ${
-        isGrammar ? 'border-emerald-200 ring-1 ring-emerald-500/10' : 'border-slate-200'
+      className={`surface-3d surface-3d-interactive animate-surface-in rounded-2xl border p-5 ${
+        isGrammar ? 'border-emerald-200/90 ring-1 ring-emerald-500/10' : ''
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -55,10 +55,10 @@ export function ResultCard({
             <button
               type="button"
               onClick={onSave}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              className={`btn-3d-secondary inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
                 isSaved
                   ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                  : 'border-slate-200 text-slate-700 hover:text-slate-900'
               }`}
             >
               <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-indigo-600' : ''}`} />
@@ -69,10 +69,10 @@ export function ResultCard({
           <button
             type="button"
             onClick={onCopy}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            className={`btn-3d-secondary inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
               isCopied
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                : 'border-slate-200 text-slate-700 hover:text-slate-900'
             }`}
           >
             {isCopied ? (

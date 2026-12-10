@@ -7,13 +7,16 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import (
     auth,
     correction,
+    email,
     explanations,
     health,
     history,
     maintenance,
     preferences,
     saved,
+    smart_reply,
     transformations,
+    translation,
     usage,
 )
 from app.core.config import get_settings
@@ -66,6 +69,9 @@ def create_app() -> FastAPI:
     app.include_router(correction.router, prefix=settings.api_v1_prefix)
     app.include_router(transformations.router, prefix=settings.api_v1_prefix)
     app.include_router(explanations.router, prefix=settings.api_v1_prefix)
+    app.include_router(email.router, prefix=settings.api_v1_prefix)
+    app.include_router(smart_reply.router, prefix=settings.api_v1_prefix)
+    app.include_router(translation.router, prefix=settings.api_v1_prefix)
     app.include_router(history.router, prefix=settings.api_v1_prefix)
     app.include_router(saved.router, prefix=settings.api_v1_prefix)
     app.include_router(preferences.router, prefix=settings.api_v1_prefix)

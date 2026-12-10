@@ -101,7 +101,54 @@ export interface ExplanationResponse {
   usage?: UsageMetadata | null;
 }
 
-export type AppPage = 'studio' | 'history' | 'saved' | 'preferences';
+export type AppPage =
+  | 'studio'
+  | 'email'
+  | 'smart-reply'
+  | 'translate'
+  | 'history'
+  | 'saved'
+  | 'preferences'
+  | 'about';
+
+export type TargetLanguage =
+  | 'english'
+  | 'malayalam'
+  | 'hindi'
+  | 'marathi'
+  | 'manglish';
+
+export interface TranslationRequest {
+  text: string;
+  target_language: TargetLanguage;
+}
+
+export interface TranslationResponse {
+  original_text: string;
+  detected_source_language: string;
+  target_language: TargetLanguage;
+  translated_text: string;
+  model_used: string;
+  is_mock: boolean;
+  usage?: UsageMetadata | null;
+}
+
+export type EmailTone = 'professional' | 'formal' | 'friendly' | 'polite' | 'concise';
+
+export interface EmailGenerateRequest {
+  topic: string;
+  key_points: string;
+  tone: EmailTone;
+}
+
+export interface EmailGenerateResponse {
+  subject: string;
+  body: string;
+  tone: EmailTone;
+  model_used: string;
+  is_mock: boolean;
+  usage?: UsageMetadata | null;
+}
 
 export interface User {
   id: string;
@@ -198,4 +245,31 @@ export interface UsageSummary {
   total_tokens: number;
   total_known_cost?: number | null;
   records: UsageRecord[];
+}
+
+export type ReplyTone =
+  | 'professional'
+  | 'formal'
+  | 'friendly'
+  | 'polite'
+  | 'casual'
+  | 'confident'
+  | 'diplomatic'
+  | 'concise';
+
+export interface SmartReplyRequest {
+  incoming_message: string;
+  intended_reply?: string | null;
+  key_points: string[];
+  tone: ReplyTone;
+}
+
+export interface SmartReplyResponse {
+  reply: string;
+  needs_clarification: boolean;
+  clarification_note?: string | null;
+  tone: ReplyTone;
+  model_used: string;
+  is_mock: boolean;
+  usage?: UsageMetadata | null;
 }

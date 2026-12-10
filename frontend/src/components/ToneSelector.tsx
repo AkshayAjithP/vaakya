@@ -23,11 +23,11 @@ export function ToneSelector({
   const noneSelected = selectedTones.length === 0;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs sm:px-5">
+    <section className="surface-3d rounded-2xl border px-4 py-3.5 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-slate-900">Writing Tones</h2>
-          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+          <span className="badge-3d rounded-full border border-indigo-200/70 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
             {selectedTones.length} of {AVAILABLE_TONES.length} selected
           </span>
         </div>
@@ -37,7 +37,7 @@ export function ToneSelector({
             type="button"
             onClick={onSelectAll}
             disabled={isLoading || allSelected}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-3d-secondary rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Select All
           </button>
@@ -45,7 +45,7 @@ export function ToneSelector({
             type="button"
             onClick={onClearSelection}
             disabled={isLoading || noneSelected}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-3d-secondary rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Clear Selection
           </button>
@@ -101,7 +101,7 @@ export function ToneSelector({
           type="button"
           onClick={onSubmit}
           disabled={isLoading}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-3d-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoading ? (
             <>

@@ -2,9 +2,13 @@ import {
   Bookmark,
   BookOpen,
   Clock,
+  Info,
+  Languages,
   LogIn,
   LogOut,
+  Mail,
   PenLine,
+  Reply,
   Sliders,
   X,
 } from 'lucide-react';
@@ -25,9 +29,13 @@ interface SidebarProps {
 
 const NAV_ITEMS: { id: AppPage; label: string; icon: typeof PenLine }[] = [
   { id: 'studio', label: 'Writing Studio', icon: PenLine },
+  { id: 'email', label: 'Email Writer', icon: Mail },
+  { id: 'smart-reply', label: 'Smart Reply', icon: Reply },
+  { id: 'translate', label: 'Translate', icon: Languages },
   { id: 'history', label: 'History', icon: Clock },
   { id: 'saved', label: 'Saved Results', icon: Bookmark },
   { id: 'preferences', label: 'Preferences & Usage', icon: Sliders },
+  { id: 'about', label: 'About', icon: Info },
 ];
 
 export function Sidebar({
@@ -51,7 +59,7 @@ export function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200/90 bg-gradient-to-b from-white via-white to-slate-50/70 shadow-[2px_0_16px_-4px_rgba(15,23,42,0.06)] transition-transform duration-200 ease-out lg:static lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -92,17 +100,21 @@ export function Sidebar({
                       onNavigate(item.id);
                       onClose();
                     }}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition ${
+                    className={`group flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left text-sm font-medium transition-all duration-150 ${
                       isActive
-                        ? 'bg-slate-100 text-slate-900'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'surface-3d border-slate-200/90 text-slate-900'
+                        : 'border-transparent text-slate-600 hover:border-slate-200/60 hover:bg-white/80 hover:text-slate-900'
                     }`}
                   >
-                    <Icon
-                      className={`h-4 w-4 ${
-                        isActive ? 'text-indigo-600' : 'text-slate-400'
+                    <span
+                      className={`flex h-6 w-6 items-center justify-center rounded-lg transition-colors ${
+                        isActive
+                          ? 'bg-indigo-50 text-indigo-600 shadow-2xs'
+                          : 'text-slate-400 group-hover:text-slate-600'
                       }`}
-                    />
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
                     {item.label}
                   </button>
                 );
@@ -124,7 +136,7 @@ export function Sidebar({
                     onNavigate('studio');
                     onClose();
                   }}
-                  className="group flex w-full flex-col rounded-lg border border-transparent px-2.5 py-2 text-left transition hover:border-slate-200 hover:bg-slate-50"
+                  className="surface-3d-interactive group flex w-full flex-col rounded-xl border border-transparent px-2.5 py-2 text-left hover:border-slate-200 hover:bg-white"
                 >
                   <span className="flex items-center gap-1.5 text-xs font-medium text-slate-700 group-hover:text-slate-900">
                     <BookOpen className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600" />
@@ -161,7 +173,7 @@ export function Sidebar({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800"
+              className="btn-3d-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-white"
             >
               <LogIn className="h-3.5 w-3.5" />
               Sign In / Register

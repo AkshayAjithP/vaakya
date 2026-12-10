@@ -7,9 +7,13 @@ import { Sidebar } from '../components/Sidebar';
 import { ToneSelector } from '../components/ToneSelector';
 import { TransformationPanel } from '../components/TransformationPanel';
 import { WritingEditor } from '../components/WritingEditor';
+import { AboutPage } from './AboutPage';
+import { EmailWriterPage } from './EmailWriterPage';
 import { HistoryPage } from './HistoryPage';
 import { PreferencesPage } from './PreferencesPage';
 import { SavedPage } from './SavedPage';
+import { SmartReplyPage } from './SmartReplyPage';
+import { TranslatePage } from './TranslatePage';
 import {
   ApiError,
   checkHealth,
@@ -343,6 +347,12 @@ export function WritingStudio() {
             </>
           )}
 
+          {activePage === 'email' && <EmailWriterPage />}
+
+          {activePage === 'smart-reply' && <SmartReplyPage />}
+
+          {activePage === 'translate' && <TranslatePage />}
+
           {activePage === 'history' && (
             <HistoryPage
               isAuthenticated={Boolean(user)}
@@ -364,6 +374,8 @@ export function WritingStudio() {
               onPreferencesSaved={applyPreferences}
             />
           )}
+
+          {activePage === 'about' && <AboutPage />}
         </main>
       </div>
 

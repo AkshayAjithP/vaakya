@@ -5,13 +5,13 @@ interface BrandLogoProps {
 export function BrandLogo({ className = 'h-9 w-9' }: BrandLogoProps) {
   return (
     <div
-      className={`inline-flex items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm ${className}`}
+      className={`btn-3d-primary inline-flex items-center justify-center rounded-xl text-white ${className}`}
       aria-hidden="true"
     >
       <svg
         viewBox="0 0 24 24"
         fill="none"
-        className="h-5 w-5"
+        className="h-5 w-5 drop-shadow-xs"
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinecap="round"

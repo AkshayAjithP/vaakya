@@ -140,7 +140,7 @@ export function PreferencesPage({
         </div>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-5">
+      <section className="surface-3d rounded-2xl border p-5 space-y-5">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Writing Preferences</h2>
@@ -152,7 +152,7 @@ export function PreferencesPage({
             type="button"
             onClick={() => void handleSave()}
             disabled={isSaving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            className="btn-3d-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium text-white disabled:opacity-60"
           >
             {savedNotice ? (
               <>
@@ -245,32 +245,32 @@ export function PreferencesPage({
       </section>
 
       {usage && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+        <section className="surface-3d rounded-2xl border p-5 space-y-4">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-indigo-600" />
             <h2 className="text-sm font-semibold text-slate-900">AI Usage Summary</h2>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl bg-slate-50 p-3">
+            <div className="inset-3d rounded-xl border border-slate-200/70 p-3">
               <p className="text-[11px] text-slate-500">Total Requests</p>
               <p className="mt-1 text-base font-semibold text-slate-900">
                 {usage.total_requests}
               </p>
             </div>
-            <div className="rounded-xl bg-slate-50 p-3">
+            <div className="inset-3d rounded-xl border border-slate-200/70 p-3">
               <p className="text-[11px] text-slate-500">Prompt Tokens</p>
               <p className="mt-1 text-base font-semibold text-slate-900">
                 {usage.total_prompt_tokens.toLocaleString()}
               </p>
             </div>
-            <div className="rounded-xl bg-slate-50 p-3">
+            <div className="inset-3d rounded-xl border border-slate-200/70 p-3">
               <p className="text-[11px] text-slate-500">Completion Tokens</p>
               <p className="mt-1 text-base font-semibold text-slate-900">
                 {usage.total_completion_tokens.toLocaleString()}
               </p>
             </div>
-            <div className="rounded-xl bg-slate-50 p-3">
+            <div className="inset-3d rounded-xl border border-slate-200/70 p-3">
               <p className="text-[11px] text-slate-500">Known Cost</p>
               <p className="mt-1 text-base font-semibold text-slate-900">
                 {usage.total_known_cost !== null && usage.total_known_cost !== undefined

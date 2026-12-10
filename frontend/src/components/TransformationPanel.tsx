@@ -60,7 +60,7 @@ export function TransformationPanel({
   const isCustom = operation === 'custom';
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <section className="surface-3d rounded-2xl border p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <h2 className="text-sm font-semibold text-slate-900">{details.title}</h2>
@@ -74,7 +74,7 @@ export function TransformationPanel({
             type="button"
             onClick={onSubmit}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-3d-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? (
               <>
@@ -108,7 +108,7 @@ export function TransformationPanel({
               disabled={isLoading}
               onChange={(e) => onInstructionsChange(e.target.value)}
               placeholder="Examples: Make this polite but not overly formal · Rewrite as a concise message to my manager · Use simple English for a business email"
-              className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60"
+              className="inset-3d mt-1.5 w-full resize-y rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60"
             />
           </div>
 
@@ -132,7 +132,7 @@ export function TransformationPanel({
               type="button"
               onClick={onSubmit}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-3d-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading ? (
                 <>
