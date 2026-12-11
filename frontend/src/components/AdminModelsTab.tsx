@@ -201,7 +201,7 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700"
+          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -213,13 +213,13 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-model-title"
-          className="surface-3d animate-surface-in flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-5 py-4"
+          className="surface-3d animate-surface-in flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-5 py-4 dark:border-amber-700/60 dark:bg-amber-950/40"
         >
-          <div className="text-xs text-amber-900">
+          <div className="text-xs text-amber-900 dark:text-amber-200">
             <p id="delete-model-title" className="font-semibold">
               Remove {pendingDelete.display_name} ({pendingDelete.model_id})?
             </p>
-            <p className="mt-0.5 text-amber-800">
+            <p className="mt-0.5 text-amber-800 dark:text-amber-300">
               Users who selected this model will automatically fall back to the
               system default model. Historical usage records are preserved.
             </p>
@@ -228,7 +228,7 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
             <button
               type="button"
               onClick={() => setPendingDelete(null)}
-              className="btn-3d-secondary rounded-lg px-3 py-1.5 text-xs font-medium text-slate-700"
+              className="btn-3d-secondary rounded-lg px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200"
             >
               Cancel
             </button>
@@ -245,14 +245,14 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
       )}
 
       <section className="surface-3d rounded-2xl border">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-[#263248]">
           <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-indigo-600" />
+            <Cpu className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Registered OpenRouter AI Models
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                 Control which models users can select and set the system default.
               </p>
             </div>
@@ -268,18 +268,18 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-10 text-xs text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-indigo-600" />
+          <div className="flex items-center justify-center py-10 text-xs text-slate-500 dark:text-[#94A3B8]">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" />
             Loading AI models…
           </div>
         ) : models.length === 0 ? (
-          <div className="py-10 text-center text-xs text-slate-500">
+          <div className="py-10 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
             No AI models registered yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-[#263248] dark:bg-[#0D1526]/70 dark:text-[#94A3B8]">
                 <tr>
                   <th className="px-5 py-3">Model</th>
                   <th className="px-4 py-3">Provider</th>
@@ -289,44 +289,44 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#263248]">
                 {models.map((item) => {
                   const isBusy = busyId === item.id;
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/50">
+                    <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-[#1C263B]/40">
                       <td className="px-5 py-3">
-                        <div className="flex items-center gap-2 font-medium text-slate-900">
+                        <div className="flex items-center gap-2 font-medium text-slate-900 dark:text-[#F1F5F9]">
                           <span>{item.display_name}</span>
                           {item.is_default && (
-                            <span className="badge-3d inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                              <Star className="h-2.5 w-2.5 fill-indigo-600" />
+                            <span className="badge-3d inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-950/70 dark:text-indigo-300">
+                              <Star className="h-2.5 w-2.5 fill-indigo-600 dark:fill-indigo-400" />
                               Default
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[11px] text-slate-500">
+                        <div className="font-mono text-[11px] text-slate-500 dark:text-[#94A3B8]">
                           {item.model_id}
                         </div>
                         {item.description && (
-                          <div className="mt-0.5 text-[11px] text-slate-500">
+                          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-[#94A3B8]">
                             {item.description}
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-slate-700">{item.provider}</td>
+                      <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{item.provider}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${
                             item.is_enabled
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                              : 'bg-slate-100 text-slate-600 dark:bg-[#0D1526] dark:text-[#94A3B8]'
                           }`}
                         >
                           {item.is_enabled ? 'Enabled' : 'Disabled'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-500">{item.sort_order}</td>
-                      <td className="px-4 py-3 text-slate-500">
+                      <td className="px-4 py-3 text-slate-500 dark:text-[#94A3B8]">{item.sort_order}</td>
+                      <td className="px-4 py-3 text-slate-500 dark:text-[#94A3B8]">
                         {new Date(item.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-5 py-3">
@@ -342,7 +342,7 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                                   `${item.display_name} is now the default model`,
                                 )
                               }
-                              className="btn-3d-secondary rounded-lg px-2.5 py-1 text-[11px] font-medium text-indigo-700 disabled:opacity-50"
+                              className="btn-3d-secondary rounded-lg px-2.5 py-1 text-[11px] font-medium text-indigo-700 disabled:opacity-50 dark:text-indigo-300"
                             >
                               Set Default
                             </button>
@@ -357,7 +357,7 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                                 `${item.display_name} ${item.is_enabled ? 'disabled' : 'enabled'}`,
                               )
                             }
-                            className="btn-3d-secondary rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-700 disabled:opacity-50"
+                            className="btn-3d-secondary rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-700 disabled:opacity-50 dark:text-slate-200"
                           >
                             {item.is_enabled ? 'Disable' : 'Enable'}
                           </button>
@@ -366,7 +366,7 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                             disabled={isBusy}
                             aria-label={`Edit ${item.display_name}`}
                             onClick={() => openEditDialog(item)}
-                            className="btn-3d-secondary rounded-lg p-1.5 text-slate-600"
+                            className="btn-3d-secondary rounded-lg p-1.5 text-slate-600 dark:text-slate-300"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -375,7 +375,7 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                             disabled={isBusy}
                             aria-label={`Delete ${item.display_name}`}
                             onClick={() => setPendingDelete(item)}
-                            className="rounded-lg border border-rose-200 bg-rose-50/60 p-1.5 text-rose-600 hover:bg-rose-100 disabled:opacity-50"
+                            className="rounded-lg border border-rose-200 bg-rose-50/60 p-1.5 text-rose-600 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-950/70"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -395,28 +395,28 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="model-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px] dark:bg-slate-950/70"
         >
           <form
             onSubmit={(e) => void handleSaveModel(e)}
             className="surface-3d animate-surface-in w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 id="model-dialog-title" className="text-sm font-semibold text-slate-900">
+              <h3 id="model-dialog-title" className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 {editingModel ? 'Edit AI Model' : 'Add AI Model'}
               </h3>
               <button
                 type="button"
                 onClick={() => setDialogOpen(false)}
                 aria-label="Close model dialog"
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-[#1C263B] dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div>
-              <label htmlFor="model-id-input" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="model-id-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 OpenRouter Model ID
               </label>
               <input
@@ -427,13 +427,13 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                 value={modelIdInput}
                 onChange={(e) => setModelIdInput(e.target.value)}
                 placeholder="openai/gpt-4o-mini"
-                className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 disabled:bg-slate-100"
+                className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 disabled:bg-slate-100 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:disabled:bg-[#0B1120] dark:disabled:text-slate-500"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="model-name-input" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="model-name-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Display Name
                 </label>
                 <input
@@ -443,11 +443,11 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                   value={displayNameInput}
                   onChange={(e) => setDisplayNameInput(e.target.value)}
                   placeholder="GPT-4o Mini"
-                  className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800"
+                  className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
                 />
               </div>
               <div>
-                <label htmlFor="model-provider-input" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="model-provider-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Provider
                 </label>
                 <input
@@ -457,13 +457,13 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                   value={providerInput}
                   onChange={(e) => setProviderInput(e.target.value)}
                   placeholder="OpenAI"
-                  className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800"
+                  className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="model-desc-input" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="model-desc-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Description
               </label>
               <input
@@ -472,13 +472,13 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                 value={descriptionInput}
                 onChange={(e) => setDescriptionInput(e.target.value)}
                 placeholder="Fast, high-accuracy writing model"
-                className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800"
+                className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
               />
             </div>
 
             <div className="grid grid-cols-3 items-center gap-3">
               <div>
-                <label htmlFor="model-sort-input" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="model-sort-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Sort Order
                 </label>
                 <input
@@ -487,19 +487,19 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                   min={0}
                   value={sortOrderInput}
                   onChange={(e) => setSortOrderInput(Number(e.target.value))}
-                  className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800"
+                  className="inset-3d mt-1 w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 dark:border-[#263248] dark:text-[#F1F5F9]"
                 />
               </div>
-              <label className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+              <label className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   checked={isEnabledInput}
                   onChange={(e) => setIsEnabledInput(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 dark:border-[#263248] dark:bg-[#0D1526]"
                 />
                 Enabled
               </label>
-              <label className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+              <label className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   checked={isDefaultInput}
@@ -507,7 +507,7 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
                     setIsDefaultInput(e.target.checked);
                     if (e.target.checked) setIsEnabledInput(true);
                   }}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 dark:border-[#263248] dark:bg-[#0D1526]"
                 />
                 Default
               </label>
@@ -517,7 +517,7 @@ export function AdminModelsTab({ onModelsChanged }: AdminModelsTabProps) {
               <button
                 type="button"
                 onClick={() => setDialogOpen(false)}
-                className="btn-3d-secondary rounded-xl px-4 py-2 text-xs font-medium text-slate-700"
+                className="btn-3d-secondary rounded-xl px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200"
               >
                 Cancel
               </button>

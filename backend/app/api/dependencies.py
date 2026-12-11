@@ -2,7 +2,7 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.db.models import User
-from app.db.session import get_db
+from app.db.session import get_db, set_rls_user_context
 from app.services.auth_service import get_user_by_session_token
 
 
@@ -15,7 +15,10 @@ def get_optional_current_user(
     raw_token = request.cookies.get(cookie_name)
     if not raw_token:
         return None
-    return get_user_by_session_token(db, raw_token)
+    user = get_user_by_session_token(db, raw_token)
+    if user is not None:
+        set_rls_user_context(db, user.id)
+    return user
 
 
 def get_current_user(

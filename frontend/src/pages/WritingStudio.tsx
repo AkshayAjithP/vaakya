@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GoogleSignInGate } from '../components/GoogleSignInGate';
 import { Header } from '../components/Header';
 import { ModeSelector } from '../components/ModeSelector';
@@ -41,6 +41,7 @@ import type {
   UserPreferences,
   WorkspaceMode,
 } from '../types/writing';
+import { measureAsync } from '../utils/timing';
 import { AVAILABLE_TONES } from '../utils/tones';
 
 export function WritingStudio() {
@@ -59,13 +60,18 @@ export function WritingStudio() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<CorrectionResponse | null>(null);
+  const [correctionDurationMs, setCorrectionDurationMs] = useState<number | null>(null);
   const [transformResult, setTransformResult] = useState<TransformationResponse | null>(
     null,
   );
+  const [transformDurationMs, setTransformDurationMs] = useState<number | null>(null);
   const [explanationResult, setExplanationResult] = useState<ExplanationResponse | null>(
     null,
   );
+  const [explanationDurationMs, setExplanationDurationMs] = useState<number | null>(null);
   const [isExplaining, setIsExplaining] = useState(false);
+  const submitRequestIdRef = useRef(0);
+  const explainRequestIdRef = useRef(0);
   const [explanationError, setExplanationError] = useState<string | null>(null);
   const [isExplanationOpen, setIsExplanationOpen] = useState(false);
   const [savedKeys, setSavedKeys] = useState<Record<string, boolean>>({});
@@ -192,13 +198,18 @@ export function WritingStudio() {
   };
 
   const handleClearText = () => {
+    submitRequestIdRef.current += 1;
+    explainRequestIdRef.current += 1;
     setInputText('');
     setValidationError(null);
     setInstructionsError(null);
     setApiError(null);
     setResult(null);
+    setCorrectionDurationMs(null);
     setTransformResult(null);
+    setTransformDurationMs(null);
     setExplanationResult(null);
+    setExplanationDurationMs(null);
     setExplanationError(null);
     setIsExplanationOpen(false);
     setSavedKeys({});
@@ -245,67 +256,95 @@ export function WritingStudio() {
       return;
     }
 
+    const reqId = ++submitRequestIdRef.current;
     setValidationError(null);
     setInstructionsError(null);
     setApiError(null);
     setSavedKeys({});
     setIsLoading(true);
+    if (activeMode === 'grammar') {
+      setCorrectionDurationMs(null);
+    } else {
+      setTransformDurationMs(null);
+    }
 
     try {
       if (activeMode === 'grammar') {
+        explainRequestIdRef.current += 1;
         setExplanationResult(null);
+        setExplanationDurationMs(null);
         setExplanationError(null);
         setIsExplanationOpen(false);
-        const response = await correctText({
-          text: trimmed,
-          tones: selectedTones,
-        });
+        const { data: response, durationMs } = await measureAsync(() =>
+          correctText({
+            text: trimmed,
+            tones: selectedTones,
+          }),
+        );
+        if (reqId !== submitRequestIdRef.current) return;
         setResult(response);
+        setCorrectionDurationMs(durationMs);
       } else {
-        const response = await transformText({
-          text: trimmed,
-          operation: activeMode,
-          ...(activeMode === 'custom' ? { instructions: trimmedInstructions } : {}),
-        });
+        const { data: response, durationMs } = await measureAsync(() =>
+          transformText({
+            text: trimmed,
+            operation: activeMode,
+            ...(activeMode === 'custom' ? { instructions: trimmedInstructions } : {}),
+          }),
+        );
+        if (reqId !== submitRequestIdRef.current) return;
         setTransformResult(response);
+        setTransformDurationMs(durationMs);
       }
       setApiStatus('online');
     } catch (err) {
+      if (reqId !== submitRequestIdRef.current) return;
       if (err instanceof ApiError) {
         setApiError(err.message);
       } else {
         setApiError(
-          'Unable to reach the Akshara Spudatha backend. Make sure the FastAPI server is running on port 8000.',
+          'Unable to reach the Vaakya backend. Make sure the FastAPI server is running on port 8000.',
         );
         setApiStatus('offline');
       }
     } finally {
-      setIsLoading(false);
+      if (reqId === submitRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
   const handleExplain = async () => {
     if (!result) return;
+    const reqId = ++explainRequestIdRef.current;
     setIsExplanationOpen(true);
     setExplanationError(null);
+    setExplanationDurationMs(null);
     setIsExplaining(true);
 
     try {
-      const explanation = await explainCorrections({
-        original_text: result.original_text,
-        corrected_text: result.grammar_only,
-      });
+      const { data: explanation, durationMs } = await measureAsync(() =>
+        explainCorrections({
+          original_text: result.original_text,
+          corrected_text: result.grammar_only,
+        }),
+      );
+      if (reqId !== explainRequestIdRef.current) return;
       setExplanationResult(explanation);
+      setExplanationDurationMs(durationMs);
     } catch (err) {
+      if (reqId !== explainRequestIdRef.current) return;
       if (err instanceof ApiError) {
         setExplanationError(err.message);
       } else {
         setExplanationError(
-          'Unable to reach the Akshara Spudatha backend for explanations.',
+          'Unable to reach the Vaakya backend for explanations.',
         );
       }
     } finally {
-      setIsExplaining(false);
+      if (reqId === explainRequestIdRef.current) {
+        setIsExplaining(false);
+      }
     }
   };
 
@@ -323,9 +362,9 @@ export function WritingStudio() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F9FB] px-4">
-        <div className="surface-3d flex items-center gap-3 rounded-2xl border px-6 py-4 text-sm font-medium text-slate-700">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+      <div className="flex min-h-screen items-center justify-center bg-[#F8F9FB] px-4 dark:bg-[#0B1120]">
+        <div className="surface-3d flex items-center gap-3 rounded-2xl border px-6 py-4 text-sm font-medium text-slate-700 dark:text-[#F1F5F9]">
+          <Loader2 className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" />
           <span>Verifying session…</span>
         </div>
       </div>
@@ -337,7 +376,7 @@ export function WritingStudio() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F8F9FB]">
+    <div className="flex min-h-screen bg-[#F8F9FB] dark:bg-[#0B1120]">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -411,10 +450,14 @@ export function WritingStudio() {
                 mode={activeMode}
                 result={result}
                 transformResult={transformResult}
+                durationMs={
+                  activeMode === 'grammar' ? correctionDurationMs : transformDurationMs
+                }
                 isLoading={isLoading}
                 error={apiError}
                 onRetry={() => void handleSubmit()}
                 explanationResult={explanationResult}
+                explanationDurationMs={explanationDurationMs}
                 isExplaining={isExplaining}
                 explanationError={explanationError}
                 isExplanationOpen={isExplanationOpen}

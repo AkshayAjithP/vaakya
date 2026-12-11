@@ -11,9 +11,11 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import writingStudioEmptyImg from '../assets/illustrations/writing-studio-empty.png';
+import { ResponseTimeBadge } from '../components/ResponseTimeBadge';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { ApiError, generateEmail } from '../services/api';
 import type { EmailGenerateResponse, EmailTone } from '../types/writing';
+import { measureAsync } from '../utils/timing';
 
 const EMAIL_TONES: { id: EmailTone; label: string }[] = [
   { id: 'professional', label: 'Professional' },
@@ -38,6 +40,7 @@ export function EmailWriterPage() {
     EmailGenerateResponse,
     'model_used' | 'is_mock' | 'tone'
   > | null>(null);
+  const [responseTimeMs, setResponseTimeMs] = useState<number | null>(null);
   const [editedSubject, setEditedSubject] = useState('');
   const [editedBody, setEditedBody] = useState('');
 
@@ -58,6 +61,7 @@ export function EmailWriterPage() {
     setValidationError(null);
     setApiError(null);
     setGeneratedMeta(null);
+    setResponseTimeMs(null);
     setEditedSubject('');
     setEditedBody('');
   };
@@ -79,19 +83,23 @@ export function EmailWriterPage() {
     const activeTone = overrideTone ?? tone;
     setValidationError(null);
     setApiError(null);
+    setResponseTimeMs(null);
     setIsLoading(true);
 
     try {
-      const response = await generateEmail({
-        topic: cleanTopic,
-        key_points: cleanPoints,
-        tone: activeTone,
-      });
+      const { data: response, durationMs } = await measureAsync(() =>
+        generateEmail({
+          topic: cleanTopic,
+          key_points: cleanPoints,
+          tone: activeTone,
+        }),
+      );
       setGeneratedMeta({
         model_used: response.model_used,
         is_mock: response.is_mock,
         tone: response.tone,
       });
+      setResponseTimeMs(durationMs);
       setEditedSubject(response.subject);
       setEditedBody(response.body);
     } catch (err) {
@@ -113,9 +121,9 @@ export function EmailWriterPage() {
   return (
     <div className="space-y-6">
       <section className="surface-3d rounded-2xl border">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
-            <Mail className="h-4 w-4 text-indigo-600" />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3 dark:border-[#263248]">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-[#94A3B8]">
+            <Mail className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <span>Email Details</span>
           </div>
 
@@ -125,7 +133,7 @@ export function EmailWriterPage() {
                 type="button"
                 onClick={handleLoadExample}
                 disabled={isLoading}
-                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:border-[#263248] dark:text-[#94A3B8] dark:hover:bg-[#1C263B] dark:hover:text-[#F1F5F9]"
               >
                 Try Example
               </button>
@@ -134,7 +142,7 @@ export function EmailWriterPage() {
               type="button"
               onClick={handleClear}
               disabled={isLoading || (!topic && !keyPoints)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#263248] dark:text-[#94A3B8] dark:hover:bg-[#1C263B] dark:hover:text-[#F1F5F9]"
             >
               <Eraser className="h-3.5 w-3.5" />
               Clear
@@ -146,7 +154,7 @@ export function EmailWriterPage() {
           <div>
             <label
               htmlFor="email-topic-input"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
               Email topic / subject
             </label>
@@ -161,7 +169,7 @@ export function EmailWriterPage() {
                 if (validationError && e.target.value.trim()) setValidationError(null);
               }}
               placeholder="e.g., Requesting leave for two days"
-              className="inset-3d mt-1.5 w-full rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60"
+              className="inset-3d mt-1.5 w-full rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:bg-[#0D1526]"
             />
           </div>
 
@@ -169,11 +177,11 @@ export function EmailWriterPage() {
             <div className="flex items-center justify-between">
               <label
                 htmlFor="email-points-input"
-                className="block text-xs font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300"
               >
                 Key points
               </label>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 {keyPoints.length.toLocaleString()} / {MAX_POINTS_CHARS.toLocaleString()}
               </span>
             </div>
@@ -190,12 +198,12 @@ export function EmailWriterPage() {
               placeholder={
                 '- Not feeling well\n- Need rest\n- Request leave tomorrow and Friday\n- Will complete pending work after returning'
               }
-              className="inset-3d mt-1.5 w-full resize-y rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60"
+              className="inset-3d mt-1.5 w-full resize-y rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:bg-[#0D1526]"
             />
           </div>
 
           <div>
-            <p className="text-xs font-medium text-slate-700">Tone</p>
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-300">Tone</p>
             <div
               role="group"
               aria-label="Email tone"
@@ -212,11 +220,11 @@ export function EmailWriterPage() {
                     onClick={() => setTone(item.id)}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
                       isSelected
-                        ? 'border-indigo-500/80 bg-gradient-to-b from-indigo-50 to-indigo-100/70 text-indigo-900 shadow-2xs ring-1 ring-indigo-500/20'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                        ? 'border-indigo-500/80 bg-gradient-to-b from-indigo-50 to-indigo-100/70 text-indigo-900 shadow-2xs ring-1 ring-indigo-500/20 dark:border-indigo-500/60 dark:from-indigo-950/90 dark:to-indigo-900/60 dark:text-indigo-200 dark:ring-indigo-400/20'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-[#263248] dark:bg-[#111827] dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-[#1C263B]'
                     } disabled:cursor-not-allowed disabled:opacity-60`}
                   >
-                    {isSelected && <Check className="h-3 w-3 text-indigo-600" />}
+                    {isSelected && <Check className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />}
                     <span>{item.label}</span>
                   </button>
                 );
@@ -227,7 +235,7 @@ export function EmailWriterPage() {
           {validationError && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
+              className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
             >
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{validationError}</span>
@@ -235,8 +243,8 @@ export function EmailWriterPage() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5">
-          <p className="text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 dark:border-[#263248]">
+          <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
             Generates a refined subject line, greeting, structured body, and closing.
           </p>
 
@@ -262,32 +270,32 @@ export function EmailWriterPage() {
       </section>
 
       {isLoading && (
-        <section aria-label="Drafting email" className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-          <div className="h-4 w-44 rounded bg-slate-200" />
-          <div className="h-10 w-full rounded-xl bg-slate-100" />
-          <div className="h-36 w-full rounded-xl bg-slate-100" />
+        <section aria-label="Drafting email" className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-[#263248] dark:bg-[#161F33]">
+          <div className="h-4 w-44 rounded bg-slate-200 dark:bg-slate-700" />
+          <div className="h-10 w-full rounded-xl bg-slate-100 dark:bg-slate-800" />
+          <div className="h-36 w-full rounded-xl bg-slate-100 dark:bg-slate-800" />
         </section>
       )}
 
       {!isLoading && apiError && (
         <section
           role="alert"
-          className="rounded-2xl border border-rose-200 bg-rose-50/70 p-6"
+          className="rounded-2xl border border-rose-200 bg-rose-50/70 p-6 dark:border-rose-800/60 dark:bg-rose-950/40"
         >
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
               <div>
-                <h2 className="text-sm font-semibold text-rose-900">
+                <h2 className="text-sm font-semibold text-rose-900 dark:text-rose-200">
                   Could not generate email
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-rose-700">{apiError}</p>
+                <p className="mt-1 text-xs leading-relaxed text-rose-700 dark:text-rose-300">{apiError}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => void handleGenerate()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-50 dark:border-rose-700/60 dark:bg-[#161F33] dark:text-rose-300 dark:hover:bg-rose-950/60"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Try Again
@@ -297,21 +305,21 @@ export function EmailWriterPage() {
       )}
 
       {!isLoading && !apiError && !generatedMeta && (
-        <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+        <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center dark:border-[#263248] dark:bg-[#111827]">
           <img
             src={writingStudioEmptyImg}
             alt="Minimalist fountain pen nib over a clean sheet of paper"
             width={112}
             height={112}
             loading="lazy"
-            className="mx-auto h-28 w-28 rounded-2xl object-contain"
+            className="mx-auto h-28 w-28 rounded-2xl object-contain dark:bg-slate-800/40 dark:p-2 dark:ring-1 dark:ring-slate-700/60"
           />
-          <h2 className="mt-3 text-sm font-semibold text-slate-900">
+          <h2 className="mt-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
             Your generated email will appear here
           </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
             Enter a topic and a few rough bullet points above, choose a tone, and click{' '}
-            <span className="font-medium text-slate-700">Generate Email</span>.
+            <span className="font-medium text-slate-700 dark:text-slate-200">Generate Email</span>.
           </p>
         </section>
       )}
@@ -321,15 +329,16 @@ export function EmailWriterPage() {
           aria-label="Generated email preview"
           className="surface-3d animate-surface-in rounded-2xl border p-5 space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-[#263248]">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-slate-900">Generated Email</h2>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium capitalize text-indigo-700">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Generated Email</h2>
+                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium capitalize text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-1 dark:ring-indigo-500/30">
                   {generatedMeta.tone}
                 </span>
+                <ResponseTimeBadge durationMs={responseTimeMs} />
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#94A3B8]">
                 Editable preview · Model: {generatedMeta.model_used}{' '}
                 {generatedMeta.is_mock ? '(Mock)' : ''}
               </p>
@@ -339,7 +348,7 @@ export function EmailWriterPage() {
               <button
                 type="button"
                 onClick={() => void handleGenerate()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#263248] dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-[#1C263B]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Regenerate
@@ -350,8 +359,8 @@ export function EmailWriterPage() {
                 onClick={() => void copyText('email-subject', editedSubject)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                   copiedKey === 'email-subject'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#263248] dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-[#1C263B]'
                 }`}
               >
                 {copiedKey === 'email-subject' ? (
@@ -372,8 +381,8 @@ export function EmailWriterPage() {
                 onClick={handleCopyFullEmail}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                   copiedKey === 'email-full'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                    : 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800 dark:border-indigo-500/60 dark:bg-indigo-600 dark:hover:bg-indigo-500'
                 }`}
               >
                 {copiedKey === 'email-full' ? (
@@ -394,7 +403,7 @@ export function EmailWriterPage() {
           <div>
             <label
               htmlFor="generated-email-subject"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
               Suggested Subject
             </label>
@@ -403,14 +412,14 @@ export function EmailWriterPage() {
               type="text"
               value={editedSubject}
               onChange={(e) => setEditedSubject(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 dark:border-[#263248] dark:bg-[#0D1526] dark:text-[#F1F5F9] dark:focus:bg-[#0D1526]"
             />
           </div>
 
           <div>
             <label
               htmlFor="generated-email-body"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
               Email Body
             </label>
@@ -419,7 +428,7 @@ export function EmailWriterPage() {
               rows={10}
               value={editedBody}
               onChange={(e) => setEditedBody(e.target.value)}
-              className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-slate-50/40 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+              className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-slate-50/40 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 dark:border-[#263248] dark:bg-[#0D1526] dark:text-[#F1F5F9] dark:focus:bg-[#0D1526]"
             />
           </div>
         </section>

@@ -82,6 +82,7 @@ describe('SmartReplyPage', () => {
     expect(
       await screen.findByLabelText(/generated reply text/i),
     ).toHaveValue('Hi, testing is ongoing and development is completed.');
+    expect(screen.getByText(/Generated in /i)).toBeInTheDocument();
   });
 
   it('displays clarification banner when needs_clarification is true', async () => {

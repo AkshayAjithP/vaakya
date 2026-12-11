@@ -374,3 +374,27 @@ export interface AIModelUpdatePayload {
   is_default?: boolean;
   sort_order?: number;
 }
+
+export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface AccessRequestItem {
+  id: string;
+  email: string;
+  status: AccessRequestStatus;
+  requested_at: string;
+  reviewed_at?: string | null;
+  reviewed_by_email?: string | null;
+  rejection_reason?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AccessRequestListResponse {
+  items: AccessRequestItem[];
+  total: number;
+  pending_count: number;
+}
+
+export interface AccessRequestSubmitResponse {
+  message: string;
+}

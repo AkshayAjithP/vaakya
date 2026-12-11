@@ -8,7 +8,7 @@ describe('AuthModal', () => {
     const user = userEvent.setup();
     render(<AuthModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} />);
 
-    expect(screen.getByText('Sign in to Akshara Spudatha')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to Vaakya')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Create Account' }));
     expect(screen.getByText('Create your account')).toBeInTheDocument();

@@ -61,6 +61,12 @@ class Settings(BaseSettings):
     rate_limit_ai_per_minute: int = 30
     scheduler_secret: str = ""
 
+    # Admin Access Request Notifications (Resend HTTP API)
+    resend_api_key: str = ""
+    access_request_notification_from: str = ""
+    access_request_notification_emails: str = ""
+    app_public_url: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -92,6 +98,14 @@ class Settings(BaseSettings):
     def normalized_admin_bootstrap_email(self) -> str | None:
         cleaned = self.admin_bootstrap_email.strip().lower()
         return cleaned or None
+
+    @property
+    def parsed_notification_emails(self) -> list[str]:
+        return [
+            email.strip().lower()
+            for email in self.access_request_notification_emails.split(",")
+            if email.strip()
+        ]
 
     def validate_openrouter_config(self) -> None:
         """Validate required OpenRouter settings when real AI mode is enabled."""

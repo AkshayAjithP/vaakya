@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.api.routes import (
+    access_requests,
     admin,
     auth,
     correction,
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router, prefix=settings.api_v1_prefix)
     app.include_router(auth.router, prefix=settings.api_v1_prefix)
+    app.include_router(access_requests.router, prefix=settings.api_v1_prefix)
     app.include_router(admin.router, prefix=settings.api_v1_prefix)
     app.include_router(correction.router, prefix=settings.api_v1_prefix)
     app.include_router(transformations.router, prefix=settings.api_v1_prefix)

@@ -63,8 +63,8 @@ export function TransformationPanel({
     <section className="surface-3d rounded-2xl border p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <h2 className="text-sm font-semibold text-slate-900">{details.title}</h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">{details.title}</h2>
+          <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
             {details.description}
           </p>
         </div>
@@ -92,11 +92,11 @@ export function TransformationPanel({
       </div>
 
       {isCustom && (
-        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 dark:border-[#263248]">
           <div>
             <label
               htmlFor="custom-instructions-input"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 dark:text-[#94A3B8]"
             >
               Rewrite Instructions
             </label>
@@ -108,14 +108,14 @@ export function TransformationPanel({
               disabled={isLoading}
               onChange={(e) => onInstructionsChange(e.target.value)}
               placeholder="Examples: Make this polite but not overly formal · Rewrite as a concise message to my manager · Use simple English for a business email"
-              className="inset-3d mt-1.5 w-full resize-y rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60"
+              className="inset-3d mt-1.5 w-full resize-y rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:bg-[#0B1120]"
             />
           </div>
 
           {instructionsError && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
+              className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
             >
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{instructionsError}</span>
@@ -123,7 +123,7 @@ export function TransformationPanel({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
               {instructions.length.toLocaleString()} /{' '}
               {MAX_INSTRUCTIONS_CHARS.toLocaleString()} characters
             </span>

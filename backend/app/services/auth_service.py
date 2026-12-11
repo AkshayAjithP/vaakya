@@ -11,6 +11,7 @@ from app.core.security import (
     verify_password,
 )
 from app.db.models import ApprovedUser, User, UserPreference, UserSession
+from app.db.session import set_rls_user_context
 from app.schemas.auth import RegisterRequest
 from app.services.allowlist_service import (
     get_approved_user,
@@ -51,6 +52,7 @@ def register_user(db: Session, payload: RegisterRequest) -> tuple[User, str]:
     )
     db.add(user)
     db.flush()
+    set_rls_user_context(db, user.id)
 
     prefs = UserPreference(user_id=user.id)
     db.add(prefs)
@@ -235,6 +237,7 @@ def authenticate_google_user(
                 )
                 db.add(user)
                 db.flush()
+                set_rls_user_context(db, user.id)
                 db.add(UserPreference(user_id=user.id))
             except IntegrityError:
                 db.rollback()

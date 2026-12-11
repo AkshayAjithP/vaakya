@@ -24,9 +24,9 @@ export function ModelSelector({
     return (
       <div
         aria-label="Loading AI models"
-        className="badge-3d inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-500"
+        className="badge-3d inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-500 dark:border-[#263248] dark:bg-[#111827] dark:text-[#94A3B8]"
       >
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600" />
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600 dark:text-indigo-400" />
         <span>Loading models…</span>
       </div>
     );
@@ -38,20 +38,20 @@ export function ModelSelector({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="badge-3d inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700">
+      <div className="badge-3d inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 dark:border-[#263248] dark:bg-[#161F33] dark:text-[#F1F5F9]">
         {isSaving ? (
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-indigo-600" />
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-indigo-600 dark:text-indigo-400" />
         ) : savedNotice ? (
-          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
         ) : (
-          <Cpu className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+          <Cpu className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
         )}
         <select
           aria-label="Select AI model"
           value={selectedModelId}
           disabled={isSaving}
           onChange={(e) => onSelectModel(e.target.value)}
-          className="max-w-[180px] cursor-pointer truncate bg-transparent pr-1 text-xs font-medium text-slate-800 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-[230px]"
+          className="max-w-[180px] cursor-pointer truncate bg-transparent pr-1 text-xs font-medium text-slate-800 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#F1F5F9] sm:max-w-[230px]"
         >
           {models.map((item) => (
             <option key={item.id} value={item.model_id}>

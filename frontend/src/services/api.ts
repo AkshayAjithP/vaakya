@@ -1,4 +1,8 @@
 import type {
+  AccessRequestItem,
+  AccessRequestListResponse,
+  AccessRequestStatus,
+  AccessRequestSubmitResponse,
   AdminSummary,
   AIModelAdminItem,
   AIModelAdminListResponse,
@@ -314,4 +318,53 @@ export function updatePreferences(
 
 export function fetchUsageSummary(): Promise<UsageSummary> {
   return requestJson<UsageSummary>('/usage');
+}
+
+export function submitAccessRequest(
+  email: string,
+): Promise<AccessRequestSubmitResponse> {
+  return requestJson<AccessRequestSubmitResponse>('/access-requests', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function fetchAdminAccessRequests(params: {
+  status?: AccessRequestStatus;
+  search?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<AccessRequestListResponse> {
+  const query = new URLSearchParams();
+  if (params.status) query.set('status', params.status);
+  if (params.search) query.set('search', params.search);
+  if (params.limit !== undefined) query.set('limit', String(params.limit));
+  if (params.offset !== undefined) query.set('offset', String(params.offset));
+  const qs = query.toString();
+  return requestJson<AccessRequestListResponse>(
+    `/admin/access-requests${qs ? `?${qs}` : ''}`,
+  );
+}
+
+export function approveAdminAccessRequest(
+  requestId: string,
+): Promise<AccessRequestItem> {
+  return requestJson<AccessRequestItem>(
+    `/admin/access-requests/${requestId}/approve`,
+    { method: 'POST' },
+  );
+}
+
+export function rejectAdminAccessRequest(
+  requestId: string,
+  rejectionReason?: string | null,
+): Promise<AccessRequestItem> {
+  const trimmed = rejectionReason?.trim() || null;
+  return requestJson<AccessRequestItem>(
+    `/admin/access-requests/${requestId}/reject`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ rejection_reason: trimmed }),
+    },
+  );
 }
