@@ -3,15 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Akshara Spudatha — AI Grammar & Writing Assistant</title>
+    <meta
+      name="description"
+      content="Vaakya — AI-powered grammar correction, tone rewriting, smart replies, email writing, and translation. Write better. Express clearly."
+    />
+    <title>Vaakya — Write better. Express clearly.</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('vaakya_theme');
+          var theme =
+            stored === 'light' || stored === 'dark' || stored === 'system'
+              ? stored
+              : 'light';
+          var isDark =
+            theme === 'dark' ||
+            (theme === 'system' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {
+          // Fall back safely to light mode
+        }
+      })();
+    </script>
   </head>
-  <body class="bg-[#F8F9FB] text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <body class="bg-[#F8F9FB] text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900 dark:bg-[#0B1120] dark:text-[#F1F5F9] dark:selection:bg-indigo-900 dark:selection:text-indigo-100">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -48,6 +48,7 @@ describe('TranslatePage', () => {
     });
 
     expect(await screen.findByText('Detected: Malayalam')).toBeInTheDocument();
+    expect(screen.getByText(/Generated in /i)).toBeInTheDocument();
     const output = screen.getByLabelText(/Translated text/i);
     expect(output).toHaveValue('Njan innu office-il varilla. Enikku sukhamilla.');
 

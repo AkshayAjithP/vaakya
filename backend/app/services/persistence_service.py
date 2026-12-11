@@ -223,7 +223,10 @@ def list_history(
         {
             r.id: r
             for r in db.scalars(
-                select(CorrectionHistory).where(CorrectionHistory.id.in_(corr_ids))
+                select(CorrectionHistory).where(
+                    CorrectionHistory.id.in_(corr_ids),
+                    CorrectionHistory.user_id == user_id,
+                )
             ).all()
         }
         if corr_ids
@@ -234,7 +237,8 @@ def list_history(
             r.id: r
             for r in db.scalars(
                 select(TransformationHistory).where(
-                    TransformationHistory.id.in_(trans_ids)
+                    TransformationHistory.id.in_(trans_ids),
+                    TransformationHistory.user_id == user_id,
                 )
             ).all()
         }

@@ -45,6 +45,7 @@ describe('EmailWriterPage', () => {
 
     const subjectInput = await screen.findByLabelText(/Suggested Subject/i);
     expect(subjectInput).toHaveValue('Leave Request for Tomorrow and Friday');
+    expect(screen.getByText(/Generated in /i)).toBeInTheDocument();
 
     // Edit subject and copy
     await user.clear(subjectInput);

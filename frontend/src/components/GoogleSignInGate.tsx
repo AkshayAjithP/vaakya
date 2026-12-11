@@ -1,8 +1,20 @@
-import { AlertCircle, Lock, ShieldCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  Lock,
+  MailPlus,
+  ShieldCheck,
+} from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import authWelcomeImg from '../assets/illustrations/auth-welcome.png';
-import { getGoogleLoginUrl } from '../services/api';
+import { ApiError, getGoogleLoginUrl, submitAccessRequest } from '../services/api';
 import { BrandLogo } from './BrandLogo';
+import { ThemeToggle } from './ThemeToggle';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   access_restricted:
@@ -44,6 +56,13 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
   }, []);
 
   const errorCode = externalErrorCode ?? urlErrorCode;
+  const isAccessRestricted = errorCode === 'access_restricted';
+
+  const [requestOpen, setRequestOpen] = useState(isAccessRestricted);
+  const [requestEmail, setRequestEmail] = useState('');
+  const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
+  const [requestSuccess, setRequestSuccess] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
 
   const errorMessage = errorCode
     ? AUTH_ERROR_MESSAGES[errorCode] ??
@@ -54,22 +73,62 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
     window.location.assign(getGoogleLoginUrl());
   };
 
+  const handleSubmitRequest = async (event: FormEvent) => {
+    event.preventDefault();
+    if (isSubmittingRequest) return;
+
+    const normalizedEmail = requestEmail.trim().toLowerCase();
+    if (!normalizedEmail || !EMAIL_PATTERN.test(normalizedEmail)) {
+      setRequestError('Please enter a valid email address.');
+      setRequestSuccess(null);
+      return;
+    }
+
+    setIsSubmittingRequest(true);
+    setRequestError(null);
+    setRequestSuccess(null);
+    try {
+      const response = await submitAccessRequest(normalizedEmail);
+      setRequestSuccess(response.message);
+      setRequestEmail('');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 429) {
+          setRequestError(
+            'Too many access requests. Please wait a moment and try again.',
+          );
+        } else if (err.status === 422) {
+          setRequestError('Please enter a valid email address.');
+        } else {
+          setRequestError('Unable to submit your access request right now. Please try again.');
+        }
+      } else {
+        setRequestError('Network error. Please check your connection and try again.');
+      }
+    } finally {
+      setIsSubmittingRequest(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F9FB] px-4 py-10">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F9FB] px-4 py-10 dark:bg-[#0B1120]">
       <div className="surface-3d animate-surface-in w-full max-w-md rounded-3xl border p-7 shadow-xl">
-        <div className="flex items-center gap-3">
-          <BrandLogo />
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-slate-900">
-              Akshara Spudatha
-            </h1>
-            <p className="text-xs text-slate-500">
-              AI Grammar Correction &amp; Writing Assistant
-            </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <BrandLogo />
+            <div>
+              <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
+                Vaakya
+              </h1>
+              <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                Write better. Express clearly.
+              </p>
+            </div>
           </div>
+          <ThemeToggle variant="compact" />
         </div>
 
-        <div className="mt-5 overflow-hidden rounded-2xl border border-slate-100 bg-[#F8F9FB]">
+        <div className="mt-5 overflow-hidden rounded-2xl border border-slate-100 bg-[#F8F9FB] dark:border-[#263248] dark:bg-[#0D1526]">
           <img
             src={authWelcomeImg}
             alt="Layered manuscript cards and calligraphy stroke representing your writing workspace"
@@ -78,19 +137,23 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
         </div>
 
         <div className="mt-5 space-y-2">
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">
             Sign in to continue
           </h2>
-          <p className="text-xs leading-relaxed text-slate-600">
-            Access to Akshara Spudatha is limited to approved accounts. Sign in
-            with your Google account to open your writing workspace.
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
+            AI-powered writing assistance to help you communicate clearly and
+            confidently.
+          </p>
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
+            Access to Vaakya is limited to approved accounts. Sign in with your
+            Google account to open your writing workspace.
           </p>
         </div>
 
         {errorMessage && (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs leading-relaxed text-rose-700"
+            className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs leading-relaxed text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{errorMessage}</span>
@@ -115,9 +178,94 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
           Continue with Google
         </button>
 
-        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[11px] text-slate-500">
+        <div className="mt-4">
+          <button
+            type="button"
+            aria-expanded={requestOpen}
+            onClick={() => {
+              setRequestOpen((prev) => !prev);
+              setRequestError(null);
+            }}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#263248] dark:bg-[#111827] dark:text-[#F1F5F9] dark:hover:bg-[#1E293B]"
+          >
+            <MailPlus className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>Request Access</span>
+            {requestOpen ? (
+              <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            )}
+          </button>
+
+          {requestOpen && (
+            <form
+              onSubmit={(e) => void handleSubmitRequest(e)}
+              noValidate
+              className="mt-3 space-y-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-[#263248] dark:bg-[#0D1526]"
+            >
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#94A3B8]">
+                {isAccessRestricted
+                  ? 'Your Google account is not yet on the approved list. Submit your email below to request access.'
+                  : 'Need an account? Submit your email address and an administrator will review your request.'}
+              </p>
+              <div>
+                <label htmlFor="request-access-email" className="sr-only">
+                  Email address
+                </label>
+                <input
+                  id="request-access-email"
+                  type="email"
+                  value={requestEmail}
+                  disabled={isSubmittingRequest}
+                  onChange={(e) => {
+                    setRequestEmail(e.target.value);
+                    if (requestError) setRequestError(null);
+                  }}
+                  placeholder="name@example.com"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none disabled:opacity-60 dark:border-[#263248] dark:bg-[#111827] dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isSubmittingRequest}
+                className="btn-3d-secondary inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100/80 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+              >
+                {isSubmittingRequest ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Submitting…
+                  </>
+                ) : (
+                  'Submit Request'
+                )}
+              </button>
+
+              {requestSuccess && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] leading-relaxed text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                >
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span>{requestSuccess}</span>
+                </div>
+              )}
+
+              {requestError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] leading-relaxed text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
+                >
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <span>{requestError}</span>
+                </div>
+              )}
+            </form>
+          )}
+        </div>
+
+        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[11px] text-slate-500 dark:border-[#263248] dark:text-[#94A3B8]">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
+            <ShieldCheck className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
             Allowlist Protected
           </span>
           <span className="inline-flex items-center gap-1.5">

@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -8,6 +9,11 @@ from app.api.dependencies import get_current_admin_user
 from app.core.config import get_settings
 from app.db.models import ApprovedUser, AuthAuditLog, User
 from app.db.session import get_db
+from app.schemas.access_requests import (
+    AccessRequestListResponse,
+    AccessRequestRejectRequest,
+    AccessRequestResponse,
+)
 from app.schemas.admin import (
     AdminSummaryResponse,
     ApprovedUserCreateRequest,
@@ -22,6 +28,13 @@ from app.schemas.models import (
     AIModelAdminResponse,
     AIModelCreateRequest,
     AIModelUpdateRequest,
+)
+from app.services.access_request_service import (
+    AccessRequestNotFoundError,
+    AccessRequestStateError,
+    approve_access_request,
+    list_access_requests,
+    reject_access_request,
 )
 from app.services.allowlist_service import (
     normalize_email,
@@ -395,6 +408,81 @@ def admin_add_model(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
+@router.get("/access-requests", response_model=AccessRequestListResponse)
+def admin_list_access_requests(
+    status_filter: Literal["pending", "approved", "rejected"] | None = Query(
+        default=None, alias="status"
+    ),
+    search: str | None = Query(default=None, max_length=120),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    _admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestListResponse:
+    rows, total, pending_count = list_access_requests(
+        db,
+        status_filter=status_filter,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
+    return AccessRequestListResponse(
+        items=[AccessRequestResponse.model_validate(row) for row in rows],
+        total=total,
+        pending_count=pending_count,
+    )
+
+
+@router.post(
+    "/access-requests/{request_id}/approve",
+    response_model=AccessRequestResponse,
+)
+def admin_approve_access_request(
+    request_id: uuid.UUID,
+    request: Request,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestResponse:
+    try:
+        entry = approve_access_request(
+            db,
+            request_id,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+        return AccessRequestResponse.model_validate(entry)
+    except AccessRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AccessRequestStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@router.post(
+    "/access-requests/{request_id}/reject",
+    response_model=AccessRequestResponse,
+)
+def admin_reject_access_request(
+    request_id: uuid.UUID,
+    request: Request,
+    payload: AccessRequestRejectRequest | None = None,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestResponse:
+    try:
+        entry = reject_access_request(
+            db,
+            request_id,
+            rejection_reason=payload.rejection_reason if payload is not None else None,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+        return AccessRequestResponse.model_validate(entry)
+    except AccessRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AccessRequestStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
 @router.patch("/models/{model_uuid}", response_model=AIModelAdminResponse)
 def admin_update_model(
     model_uuid: uuid.UUID,
@@ -418,6 +506,81 @@ def admin_update_model(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
+@router.get("/access-requests", response_model=AccessRequestListResponse)
+def admin_list_access_requests(
+    status_filter: Literal["pending", "approved", "rejected"] | None = Query(
+        default=None, alias="status"
+    ),
+    search: str | None = Query(default=None, max_length=120),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    _admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestListResponse:
+    rows, total, pending_count = list_access_requests(
+        db,
+        status_filter=status_filter,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
+    return AccessRequestListResponse(
+        items=[AccessRequestResponse.model_validate(row) for row in rows],
+        total=total,
+        pending_count=pending_count,
+    )
+
+
+@router.post(
+    "/access-requests/{request_id}/approve",
+    response_model=AccessRequestResponse,
+)
+def admin_approve_access_request(
+    request_id: uuid.UUID,
+    request: Request,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestResponse:
+    try:
+        entry = approve_access_request(
+            db,
+            request_id,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+        return AccessRequestResponse.model_validate(entry)
+    except AccessRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AccessRequestStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@router.post(
+    "/access-requests/{request_id}/reject",
+    response_model=AccessRequestResponse,
+)
+def admin_reject_access_request(
+    request_id: uuid.UUID,
+    request: Request,
+    payload: AccessRequestRejectRequest | None = None,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestResponse:
+    try:
+        entry = reject_access_request(
+            db,
+            request_id,
+            rejection_reason=payload.rejection_reason if payload is not None else None,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+        return AccessRequestResponse.model_validate(entry)
+    except AccessRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AccessRequestStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
 @router.delete("/models/{model_uuid}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_model(
     model_uuid: uuid.UUID,
@@ -436,3 +599,78 @@ def admin_delete_model(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ModelRuleError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.get("/access-requests", response_model=AccessRequestListResponse)
+def admin_list_access_requests(
+    status_filter: Literal["pending", "approved", "rejected"] | None = Query(
+        default=None, alias="status"
+    ),
+    search: str | None = Query(default=None, max_length=120),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    _admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestListResponse:
+    rows, total, pending_count = list_access_requests(
+        db,
+        status_filter=status_filter,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
+    return AccessRequestListResponse(
+        items=[AccessRequestResponse.model_validate(row) for row in rows],
+        total=total,
+        pending_count=pending_count,
+    )
+
+
+@router.post(
+    "/access-requests/{request_id}/approve",
+    response_model=AccessRequestResponse,
+)
+def admin_approve_access_request(
+    request_id: uuid.UUID,
+    request: Request,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestResponse:
+    try:
+        entry = approve_access_request(
+            db,
+            request_id,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+        return AccessRequestResponse.model_validate(entry)
+    except AccessRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AccessRequestStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@router.post(
+    "/access-requests/{request_id}/reject",
+    response_model=AccessRequestResponse,
+)
+def admin_reject_access_request(
+    request_id: uuid.UUID,
+    request: Request,
+    payload: AccessRequestRejectRequest | None = None,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AccessRequestResponse:
+    try:
+        entry = reject_access_request(
+            db,
+            request_id,
+            rejection_reason=payload.rejection_reason if payload is not None else None,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+        return AccessRequestResponse.model_validate(entry)
+    except AccessRequestNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AccessRequestStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc

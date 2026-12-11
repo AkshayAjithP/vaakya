@@ -386,3 +386,58 @@ class AIModel(TimestampMixin, Base):
             return None
         cleaned = value.strip().lower()
         return cleaned or None
+
+
+class AccessRequest(TimestampMixin, Base):
+    __tablename__ = "access_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected')",
+            name="ck_access_requests_status_valid",
+        ),
+        Index(
+            "uq_access_requests_pending_email",
+            "email",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index("ix_access_requests_status_requested", "status", "requested_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(24), default="pending", server_default="pending", nullable=False
+    )
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=_utcnow,
+        server_default=func.now(),
+        nullable=False,
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reviewed_by_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    rejection_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    @validates("email")
+    def _normalize_email(self, _key: str, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not cleaned:
+            raise ValueError("Access request email cannot be empty.")
+        return cleaned
+
+    @validates("status")
+    def _validate_status(self, _key: str, value: str) -> str:
+        cleaned = value.strip().lower()
+        if cleaned not in {"pending", "approved", "rejected"}:
+            raise ValueError("Invalid access request status.")
+        return cleaned
+
+    @validates("reviewed_by_email")
+    def _normalize_reviewed_by(self, _key: str, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().lower()
+        return cleaned or None

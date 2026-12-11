@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="vaakya-bg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#4338CA" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#vaakya-bg)" />
+  <g stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 6l6.5 6.5-8 8L7 22l1.5-7.5L16 6z" />
+    <path d="M15.5 16.5l-2 2" />
+    <path d="M22.5 6.5l2 2" />
+  </g>
+</svg>

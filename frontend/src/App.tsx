@@ -1,7 +1,12 @@
+import { ThemeProvider } from './context/ThemeContext';
 import { WritingStudio } from './pages/WritingStudio';
 
 export function App() {
-  return <WritingStudio />;
+  return (
+    <ThemeProvider>
+      <WritingStudio />
+    </ThemeProvider>
+  );
 }
 
 export default App;
