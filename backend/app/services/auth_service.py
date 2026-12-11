@@ -90,7 +90,6 @@ def authenticate_google_user(
     """Verify allowlist membership, safely link/create User, and issue a session."""
     normalized = normalize_email(email)
     bootstrap_email = get_settings().normalized_admin_bootstrap_email
-    approved = get_approved_user(db, normalized)
 
     if bootstrap_email and normalized == bootstrap_email:
         if db.bind is not None and db.bind.dialect.name == "postgresql":
@@ -98,6 +97,7 @@ def authenticate_google_user(
                 text("SELECT pg_advisory_xact_lock(:lock_id)"),
                 {"lock_id": 88397457},
             )
+        approved = get_approved_user(db, normalized)
         existing_bootstrap = db.scalar(
             select(ApprovedUser)
             .where(ApprovedUser.added_by_email == "system-bootstrap")
@@ -130,6 +130,8 @@ def authenticate_google_user(
                 detail="Initial bootstrap administrator provisioned",
                 ip_address=ip_address,
             )
+    else:
+        approved = get_approved_user(db, normalized)
 
     if approved is None:
         record_auth_audit(
