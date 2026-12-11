@@ -48,10 +48,14 @@ class OpenRouterProvider(BaseCorrectionProvider):
         self,
         settings: Settings,
         client: httpx.AsyncClient | None = None,
+        model_override: str | None = None,
     ) -> None:
         settings.validate_openrouter_config()
         self.settings = settings
-        self.model_name = settings.openrouter_model
+        resolved_model = (model_override or settings.openrouter_model).strip()
+        if not resolved_model:
+            raise ValueError("OPENROUTER_MODEL or a resolved AI model is required.")
+        self.model_name = resolved_model
         self._external_client = client
 
     async def generate_batch(
@@ -208,7 +212,7 @@ class OpenRouterProvider(BaseCorrectionProvider):
                     ):
                         logger.info(
                             "Model '%s' rejected json_schema; falling back to json_object mode.",
-                            self.settings.openrouter_model,
+                            self.model_name,
                         )
                         use_json_schema = False
                         if attempt < max_attempts:
@@ -264,7 +268,7 @@ class OpenRouterProvider(BaseCorrectionProvider):
         )
 
         return {
-            "model": self.settings.openrouter_model,
+            "model": self.model_name,
             "temperature": 0.2,
             "messages": [
                 {"role": "system", "content": prompt.system},

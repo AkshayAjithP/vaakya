@@ -17,11 +17,26 @@ from app.schemas.admin import (
     AuthAuditLogListResponse,
     AuthAuditLogResponse,
 )
+from app.schemas.models import (
+    AIModelAdminListResponse,
+    AIModelAdminResponse,
+    AIModelCreateRequest,
+    AIModelUpdateRequest,
+)
 from app.services.allowlist_service import (
     normalize_email,
     record_auth_audit,
     restore_user_access,
     revoke_user_access,
+)
+from app.services.model_service import (
+    ModelConflictError,
+    ModelNotFoundError,
+    ModelRuleError,
+    add_model,
+    delete_model,
+    list_all_models,
+    update_model,
 )
 from app.services.rate_limit_service import _client_ip
 
@@ -341,3 +356,83 @@ def list_audit_logs(
         items=[AuthAuditLogResponse.model_validate(row) for row in rows],
         total=total,
     )
+
+
+@router.get("/models", response_model=AIModelAdminListResponse)
+def admin_list_models(
+    _admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AIModelAdminListResponse:
+    items = list_all_models(db)
+    return AIModelAdminListResponse(
+        items=[AIModelAdminResponse.model_validate(item) for item in items],
+        total=len(items),
+    )
+
+
+@router.post(
+    "/models",
+    response_model=AIModelAdminResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def admin_add_model(
+    payload: AIModelCreateRequest,
+    request: Request,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AIModelAdminResponse:
+    try:
+        entry = add_model(
+            db,
+            payload,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+        return AIModelAdminResponse.model_validate(entry)
+    except ModelConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except ModelRuleError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.patch("/models/{model_uuid}", response_model=AIModelAdminResponse)
+def admin_update_model(
+    model_uuid: uuid.UUID,
+    payload: AIModelUpdateRequest,
+    request: Request,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> AIModelAdminResponse:
+    try:
+        entry = update_model(
+            db,
+            model_uuid,
+            payload,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+        return AIModelAdminResponse.model_validate(entry)
+    except ModelNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ModelRuleError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.delete("/models/{model_uuid}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_model(
+    model_uuid: uuid.UUID,
+    request: Request,
+    admin_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> None:
+    try:
+        delete_model(
+            db,
+            model_uuid,
+            admin_user=admin_user,
+            ip_address=_client_ip(request),
+        )
+    except ModelNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ModelRuleError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

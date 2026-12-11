@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   CheckCircle2,
+  Cpu,
   History,
   Loader2,
   Plus,
@@ -13,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminModelsTab } from '../components/AdminModelsTab';
 import {
   addApprovedUser,
   ApiError,
@@ -28,7 +30,7 @@ import type {
   AuthAuditLogItem,
 } from '../types/writing';
 
-type AdminTab = 'allowlist' | 'audit';
+type AdminTab = 'allowlist' | 'models' | 'audit';
 
 interface PendingConfirm {
   action: 'disable' | 'demote' | 'remove';
@@ -37,7 +39,13 @@ interface PendingConfirm {
 
 const PAGE_SIZE = 15;
 
-export function AdminPage({ currentUserEmail }: { currentUserEmail: string }) {
+export function AdminPage({
+  currentUserEmail,
+  onModelsChanged,
+}: {
+  currentUserEmail: string;
+  onModelsChanged?: () => void;
+}) {
   const [activeTab, setActiveTab] = useState<AdminTab>('allowlist');
   const [summary, setSummary] = useState<AdminSummary | null>(null);
   const [allowlist, setAllowlist] = useState<ApprovedUserItem[]>([]);
@@ -269,6 +277,18 @@ export function AdminPage({ currentUserEmail }: { currentUserEmail: string }) {
         </button>
         <button
           type="button"
+          onClick={() => setActiveTab('models')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+            activeTab === 'models'
+              ? 'btn-3d-primary text-white'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Cpu className="h-3.5 w-3.5" />
+          AI Models
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('audit')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
             activeTab === 'audit'
@@ -333,7 +353,9 @@ export function AdminPage({ currentUserEmail }: { currentUserEmail: string }) {
         </div>
       )}
 
-      {activeTab === 'allowlist' ? (
+      {activeTab === 'models' ? (
+        <AdminModelsTab onModelsChanged={onModelsChanged} />
+      ) : activeTab === 'allowlist' ? (
         <div className="space-y-5">
           <form
             onSubmit={(e) => void handleAddUser(e)}

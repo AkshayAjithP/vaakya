@@ -22,12 +22,15 @@ import {
   correctText,
   createSavedResult,
   explainCorrections,
+  fetchAvailableModels,
   fetchPreferences,
   getCurrentUser,
   logoutUser,
   transformText,
+  updatePreferences,
 } from '../services/api';
 import type {
+  AIModelUserItem,
   AppPage,
   CorrectionResponse,
   ExplanationResponse,
@@ -70,10 +73,32 @@ export function WritingStudio() {
   const [apiMode, setApiMode] = useState<string | undefined>(undefined);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [availableModels, setAvailableModels] = useState<AIModelUserItem[]>([]);
+  const [effectiveModelId, setEffectiveModelId] = useState('');
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelSaving, setModelSaving] = useState(false);
+  const [modelSavedNotice, setModelSavedNotice] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
+  const [userPrefs, setUserPrefs] = useState<UserPreferences | null>(null);
 
   const applyPreferences = (prefs: UserPreferences) => {
+    setUserPrefs(prefs);
     setSelectedTones(prefs.preferred_tones);
     setActiveMode(prefs.default_mode);
+  };
+
+  const refreshModels = async () => {
+    setModelsLoading(true);
+    try {
+      const res = await fetchAvailableModels();
+      setAvailableModels(res.items);
+      setEffectiveModelId(res.effective_model_id);
+      setModelError(null);
+    } catch {
+      // Non-fatal if models endpoint fails
+    } finally {
+      setModelsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -94,8 +119,16 @@ export function WritingStudio() {
         if (!active) return;
         setUser(currentUser);
         try {
-          const prefs = await fetchPreferences();
-          if (active) applyPreferences(prefs);
+          const [prefs, modelRes] = await Promise.all([
+            fetchPreferences().catch(() => null),
+            fetchAvailableModels().catch(() => null),
+          ]);
+          if (!active) return;
+          if (prefs) applyPreferences(prefs);
+          if (modelRes) {
+            setAvailableModels(modelRes.items);
+            setEffectiveModelId(modelRes.effective_model_id);
+          }
         } catch {
           // Non-fatal
         }
@@ -111,6 +144,35 @@ export function WritingStudio() {
       active = false;
     };
   }, []);
+
+  const handleSelectModel = async (newModelId: string) => {
+    if (modelSaving) return;
+    setModelSaving(true);
+    setModelError(null);
+    setModelSavedNotice(false);
+    try {
+      const basePrefs = userPrefs ?? (await fetchPreferences());
+      const updated = await updatePreferences({
+        preferred_tones: basePrefs.preferred_tones,
+        default_mode: basePrefs.default_mode,
+        preferred_model: newModelId || null,
+        auto_explain: basePrefs.auto_explain,
+        compact_view: basePrefs.compact_view,
+      });
+      setUserPrefs(updated);
+      const refreshed = await fetchAvailableModels();
+      setAvailableModels(refreshed.items);
+      setEffectiveModelId(refreshed.effective_model_id);
+      setModelSavedNotice(true);
+      window.setTimeout(() => setModelSavedNotice(false), 1800);
+    } catch (err) {
+      setModelError(
+        err instanceof ApiError ? err.message : 'Unable to update AI model.',
+      );
+    } finally {
+      setModelSaving(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -299,6 +361,13 @@ export function WritingStudio() {
           activePage={activePage}
           user={user}
           onOpenAuth={() => undefined}
+          availableModels={availableModels}
+          selectedModelId={effectiveModelId}
+          modelsLoading={modelsLoading}
+          modelSaving={modelSaving}
+          modelSavedNotice={modelSavedNotice}
+          modelError={modelError}
+          onSelectModel={(id) => void handleSelectModel(id)}
         />
 
         <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -381,12 +450,18 @@ export function WritingStudio() {
             <PreferencesPage
               isAuthenticated={Boolean(user)}
               onOpenAuth={() => undefined}
-              onPreferencesSaved={applyPreferences}
+              onPreferencesSaved={(prefs) => {
+                applyPreferences(prefs);
+                void refreshModels();
+              }}
             />
           )}
 
           {activePage === 'admin' && user.role === 'admin' && (
-            <AdminPage currentUserEmail={user.email} />
+            <AdminPage
+              currentUserEmail={user.email}
+              onModelsChanged={() => void refreshModels()}
+            />
           )}
 
           {activePage === 'about' && <AboutPage />}

@@ -1,4 +1,9 @@
+from fastapi import Depends
+from sqlalchemy.orm import Session
+from app.api.dependencies import get_current_user
 from app.core.config import get_settings
+from app.db.models import User
+from app.db.session import get_db
 from app.prompts.explanations import build_explanation_prompt
 from app.providers import BaseCorrectionProvider, ProviderExecutionError
 from app.schemas.correction import CorrectionRequest
@@ -7,7 +12,7 @@ from app.schemas.explanations import (
     ExplanationRequest,
     ExplanationResponse,
 )
-from app.services.correction_service import build_provider
+from app.services.correction_service import resolve_user_provider
 from app.services.response_service import ResponseValidationError
 from app.services.validation_service import ValidationService
 
@@ -103,8 +108,11 @@ class ExplanationService:
         )
 
 
-def get_explanation_service() -> ExplanationService:
+def get_explanation_service(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ExplanationService:
     """Dependency provider for ExplanationService."""
     settings = get_settings()
-    provider = build_provider(settings)
+    provider = resolve_user_provider(settings, db, current_user)
     return ExplanationService(provider=provider)

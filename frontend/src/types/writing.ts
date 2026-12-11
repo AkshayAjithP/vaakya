@@ -326,3 +326,51 @@ export interface AdminSummary {
   administrators: number;
   recent_logins_24h: number;
 }
+
+export interface AIModelUserItem {
+  id: string;
+  model_id: string;
+  display_name: string;
+  provider: string;
+  description?: string | null;
+  is_default: boolean;
+  sort_order: number;
+}
+
+export interface AIModelUserListResponse {
+  items: AIModelUserItem[];
+  effective_model_id: string;
+  preferred_model_id?: string | null;
+  default_model_id: string;
+}
+
+export interface AIModelAdminItem extends AIModelUserItem {
+  is_enabled: boolean;
+  created_by_email?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AIModelAdminListResponse {
+  items: AIModelAdminItem[];
+  total: number;
+}
+
+export interface AIModelCreatePayload {
+  model_id: string;
+  display_name: string;
+  provider: string;
+  description?: string | null;
+  is_enabled: boolean;
+  is_default: boolean;
+  sort_order: number;
+}
+
+export interface AIModelUpdatePayload {
+  display_name?: string;
+  provider?: string;
+  description?: string | null;
+  is_enabled?: boolean;
+  is_default?: boolean;
+  sort_order?: number;
+}

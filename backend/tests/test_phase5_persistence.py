@@ -265,7 +265,7 @@ def test_history_persistence_search_filter_usage_and_isolation(
                 json={
                     "preferred_tones": ["concise", "formal"],
                     "default_mode": "improve_clarity",
-                    "preferred_model": "openai/gpt-4o-mini",
+                    "preferred_model": "meta/muse-ember-1.1:free",
                     "auto_explain": True,
                     "compact_view": True,
                 },
