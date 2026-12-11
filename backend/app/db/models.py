@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
@@ -11,9 +12,10 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.types import JSON
 from app.db.base import Base
 
@@ -42,12 +44,28 @@ class TimestampMixin:
 
 class User(TimestampMixin, Base):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'admin')", name="ck_users_role_valid"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    google_sub: Mapped[str | None] = mapped_column(
+        String(255), unique=True, index=True, nullable=True
+    )
+    auth_provider: Mapped[str] = mapped_column(
+        String(32), default="google", server_default="google", nullable=False
+    )
+    role: Mapped[str] = mapped_column(
+        String(32), default="user", server_default="user", nullable=False
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    @validates("email")
+    def _normalize_email(self, _key: str, value: str) -> str:
+        return value.strip().lower()
 
     sessions: Mapped[list["UserSession"]] = relationship(
         back_populates="user",
@@ -73,6 +91,10 @@ class User(TimestampMixin, Base):
     usage_records: Mapped[list["AIUsageRecord"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
+    )
+    audit_logs: Mapped[list["AuthAuditLog"]] = relationship(
+        back_populates="user",
+        passive_deletes=True,
     )
 
 
@@ -257,3 +279,65 @@ class RateLimitBucket(Base):
         index=True,
         nullable=False,
     )
+
+
+class ApprovedUser(TimestampMixin, Base):
+    __tablename__ = "approved_users"
+    __table_args__ = (
+        Index("ix_approved_users_active_email", "is_active", "email"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true"), nullable=False
+    )
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    notes: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    added_by_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    @validates("email")
+    def _normalize_email(self, _key: str, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not cleaned:
+            raise ValueError("Approved email cannot be empty.")
+        return cleaned
+
+    @validates("added_by_email")
+    def _normalize_added_by_email(self, _key: str, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().lower()
+        return cleaned or None
+
+
+class AuthAuditLog(Base):
+    __tablename__ = "auth_audit_logs"
+    __table_args__ = (
+        Index("ix_auth_audit_logs_email_created", "email", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    event_type: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    detail: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=_utcnow,
+        server_default=func.now(),
+        index=True,
+        nullable=False,
+    )
+
+    user: Mapped[User | None] = relationship(back_populates="audit_logs")
+
+    @validates("email")
+    def _normalize_email(self, _key: str, value: str) -> str:
+        return value.strip().lower()

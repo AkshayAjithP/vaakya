@@ -109,6 +109,7 @@ export type AppPage =
   | 'history'
   | 'saved'
   | 'preferences'
+  | 'admin'
   | 'about';
 
 export type TargetLanguage =
@@ -154,6 +155,7 @@ export interface User {
   id: string;
   email: string;
   full_name: string;
+  role?: 'user' | 'admin';
   is_active: boolean;
   created_at: string;
 }
@@ -272,4 +274,55 @@ export interface SmartReplyResponse {
   model_used: string;
   is_mock: boolean;
   usage?: UsageMetadata | null;
+}
+
+export interface ApprovedUserItem {
+  id: string;
+  email: string;
+  is_active: boolean;
+  is_admin: boolean;
+  notes?: string | null;
+  added_by_email?: string | null;
+  is_bootstrap_admin: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApprovedUserListResponse {
+  items: ApprovedUserItem[];
+  total: number;
+}
+
+export interface ApprovedUserCreatePayload {
+  email: string;
+  is_admin: boolean;
+  notes?: string | null;
+}
+
+export interface ApprovedUserUpdatePayload {
+  is_active?: boolean;
+  is_admin?: boolean;
+  notes?: string | null;
+}
+
+export interface AuthAuditLogItem {
+  id: string;
+  email: string;
+  event_type: string;
+  detail?: string | null;
+  ip_address?: string | null;
+  created_at: string;
+}
+
+export interface AuthAuditLogListResponse {
+  items: AuthAuditLogItem[];
+  total: number;
+}
+
+export interface AdminSummary {
+  total_approved: number;
+  active_users: number;
+  disabled_users: number;
+  administrators: number;
+  recent_logins_24h: number;
 }

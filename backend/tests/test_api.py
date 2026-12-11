@@ -1,6 +1,8 @@
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 
+pytestmark = pytest.mark.usefixtures("mock_authenticated_ai_user")
 client = TestClient(app)
 
 

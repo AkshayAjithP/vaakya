@@ -39,6 +39,10 @@ const PAGE_TITLES: Record<AppPage, { title: string; subtitle: string }> = {
     title: 'Preferences & Usage',
     subtitle: 'Customize default tones, workspace settings, and view AI usage',
   },
+  admin: {
+    title: 'Access Administration',
+    subtitle: 'Manage approved email addresses and authentication audit history',
+  },
   about: {
     title: 'About Akshara Spudatha',
     subtitle: 'The human–AI collaboration behind the writing assistant',

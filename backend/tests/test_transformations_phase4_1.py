@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import app
+
+pytestmark = pytest.mark.usefixtures("mock_authenticated_ai_user")
 from app.providers import MockCorrectionProvider, OpenRouterProvider
 from app.services.transformation_service import (
     TransformationService,

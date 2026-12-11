@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import app
+
+pytestmark = pytest.mark.usefixtures("mock_authenticated_ai_user")
 from app.prompts.smart_reply import build_smart_reply_prompt
 from app.providers import MockCorrectionProvider, OpenRouterProvider
 from app.schemas.smart_reply import ReplyTone
@@ -233,7 +235,7 @@ def test_openrouter_smart_reply_empty_reply_returns_502():
 def test_authenticated_smart_reply_records_usage():
     import uuid
     from unittest.mock import MagicMock
-    from app.api.dependencies import get_optional_current_user
+    from app.api.dependencies import get_current_user
     from app.db.models import AIUsageRecord, User
     from app.db.session import get_db
 
@@ -247,7 +249,7 @@ def test_authenticated_smart_reply_records_usage():
     mock_db = MagicMock()
 
     app.dependency_overrides[get_smart_reply_service] = _mock_smart_reply_override
-    app.dependency_overrides[get_optional_current_user] = lambda: fake_user
+    app.dependency_overrides[get_current_user] = lambda: fake_user
     app.dependency_overrides[get_db] = lambda: mock_db
 
     try:

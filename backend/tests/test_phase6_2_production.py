@@ -47,6 +47,19 @@ def pg_prod_session_factory():
         autocommit=False,
         expire_on_commit=False,
     )
+    from app.db.models import ApprovedUser, User
+
+    with SessionLocal() as db:
+        db.add(ApprovedUser(email="pager@example.com", is_active=True, is_admin=False))
+        db.add(ApprovedUser(email="prodtester@example.com", is_active=True, is_admin=False))
+        db.add(
+            User(
+                email="prodtester@example.com",
+                full_name="Prod Tester",
+                is_active=True,
+            )
+        )
+        db.commit()
     yield SessionLocal
     engine.dispose()
 
@@ -106,6 +119,9 @@ def test_csrf_rejects_untrusted_origin():
 
 
 def test_shared_postgres_rate_limiting(pg_prod_session_factory, monkeypatch):
+    from app.api.dependencies import get_current_user
+    from app.db.models import User
+
     def override_get_db():
         db = pg_prod_session_factory()
         try:
@@ -113,11 +129,14 @@ def test_shared_postgres_rate_limiting(pg_prod_session_factory, monkeypatch):
         finally:
             db.close()
 
+    with pg_prod_session_factory() as db:
+        real_user = db.query(User).filter(User.email == "prodtester@example.com").one()
     monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
     monkeypatch.setenv("RATE_LIMIT_AI_PER_MINUTE", "2")
     get_settings.cache_clear()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: real_user
     try:
         with TestClient(app) as client:
             r1 = client.post("/api/v1/correct", json={"text": "One.", "tones": []})
@@ -140,6 +159,7 @@ def test_sql_history_pagination_and_session_cleanup(pg_prod_session_factory, mon
             db.close()
 
     monkeypatch.setenv("SCHEDULER_SECRET", "super-secret-scheduler-token")
+    monkeypatch.setenv("ALLOW_PASSWORD_AUTH", "true")
     get_settings.cache_clear()
 
     app.dependency_overrides[get_db] = override_get_db
@@ -223,6 +243,9 @@ def test_sql_history_pagination_and_session_cleanup(pg_prod_session_factory, mon
 def test_rate_limit_concurrent_atomicity_and_xff_spoof_protection(
     pg_prod_session_factory, monkeypatch
 ):
+    from app.api.dependencies import get_current_user
+    from app.db.models import User
+
     def override_get_db():
         db = pg_prod_session_factory()
         try:
@@ -230,10 +253,13 @@ def test_rate_limit_concurrent_atomicity_and_xff_spoof_protection(
         finally:
             db.close()
 
+    with pg_prod_session_factory() as db:
+        real_user = db.query(User).filter(User.email == "prodtester@example.com").one()
     monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
     monkeypatch.setenv("RATE_LIMIT_AI_PER_MINUTE", "5")
     get_settings.cache_clear()
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: real_user
 
     try:
         with TestClient(app) as client:
@@ -281,6 +307,9 @@ def test_rate_limit_fails_open_on_db_error(monkeypatch):
 def test_csrf_same_origin_and_production_missing_origin_with_cookie(
     pg_prod_session_factory, monkeypatch
 ):
+    from app.api.dependencies import get_current_user
+    from app.db.models import User
+
     def override_get_db():
         db = pg_prod_session_factory()
         try:
@@ -288,6 +317,8 @@ def test_csrf_same_origin_and_production_missing_origin_with_cookie(
         finally:
             db.close()
 
+    with pg_prod_session_factory() as db:
+        real_user = db.query(User).filter(User.email == "prodtester@example.com").one()
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("AUTH_SECRET_KEY", "p" * 40)
     monkeypatch.setenv("AUTH_COOKIE_SECURE", "true")
@@ -295,6 +326,7 @@ def test_csrf_same_origin_and_production_missing_origin_with_cookie(
     monkeypatch.setenv("USE_MOCK_AI", "true")
     get_settings.cache_clear()
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: real_user
 
     try:
         with TestClient(app) as client:

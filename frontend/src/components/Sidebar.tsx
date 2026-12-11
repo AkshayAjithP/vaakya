@@ -9,6 +9,7 @@ import {
   Mail,
   PenLine,
   Reply,
+  ShieldCheck,
   Sliders,
   X,
 } from 'lucide-react';
@@ -37,6 +38,12 @@ const NAV_ITEMS: { id: AppPage; label: string; icon: typeof PenLine }[] = [
   { id: 'preferences', label: 'Preferences & Usage', icon: Sliders },
   { id: 'about', label: 'About', icon: Info },
 ];
+
+const ADMIN_NAV_ITEM: { id: AppPage; label: string; icon: typeof PenLine } = {
+  id: 'admin',
+  label: 'Admin',
+  icon: ShieldCheck,
+};
 
 export function Sidebar({
   isOpen,
@@ -89,7 +96,10 @@ export function Sidebar({
               Workspace
             </p>
             <div className="space-y-1">
-              {NAV_ITEMS.map((item) => {
+              {(user?.role === 'admin'
+                ? [...NAV_ITEMS, ADMIN_NAV_ITEM]
+                : NAV_ITEMS
+              ).map((item) => {
                 const Icon = item.icon;
                 const isActive = activePage === item.id;
                 return (

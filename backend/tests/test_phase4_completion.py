@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import app
+
+pytestmark = pytest.mark.usefixtures("mock_authenticated_ai_user")
 from app.prompts.transformations import build_transformation_prompt
 from app.providers import MockCorrectionProvider, OpenRouterProvider
 from app.schemas.transformations import (
@@ -181,7 +183,7 @@ def test_improve_clarity_empty_results_and_openrouter_error():
         assert res.status_code == 502
         assert "Expected 3 alternatives" in res.json()["detail"]
     finally:
-        app.dependency_overrides.clear()
+        app.dependency_overrides.pop(get_transformation_service, None)
 
     def err_handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(429, json={"error": {"message": "Rate limit"}})
@@ -317,7 +319,7 @@ def test_custom_instructions_openrouter_success_and_errors():
         assert data["usage"]["total_tokens"] == 145
         assert len(data["results"]) == 3
     finally:
-        app.dependency_overrides.clear()
+        app.dependency_overrides.pop(get_transformation_service, None)
 
     # Malformed JSON
     def bad_json_handler(_request: httpx.Request) -> httpx.Response:

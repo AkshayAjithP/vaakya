@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.api.dependencies import get_optional_current_user
+from app.api.dependencies import get_current_user
 from app.db.models import User
 from app.db.session import get_db
 from app.providers import ProviderExecutionError
@@ -24,22 +24,21 @@ router = APIRouter(tags=["Smart Reply"])
 async def generate_smart_reply(
     payload: SmartReplyRequest,
     service: SmartReplyService = Depends(get_smart_reply_service),
-    current_user: User | None = Depends(get_optional_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> SmartReplyResponse:
     """Generate a structured reply using the configured AI provider."""
     try:
         result = await service.generate(payload)
-        if current_user is not None:
-            _add_usage_record(
-                db=db,
-                user_id=current_user.id,
-                operation="smart_reply",
-                model_used=result.model_used,
-                is_mock=result.is_mock,
-                usage=result.usage,
-            )
-            db.commit()
+        _add_usage_record(
+            db=db,
+            user_id=current_user.id,
+            operation="smart_reply",
+            model_used=result.model_used,
+            is_mock=result.is_mock,
+            usage=result.usage,
+        )
+        db.commit()
         return result
     except ConfigurationError as exc:
         raise HTTPException(

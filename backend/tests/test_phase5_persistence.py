@@ -5,7 +5,9 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
+from app.core.config import get_settings
 from app.core.security import hash_password, verify_password
+from app.db.models import ApprovedUser
 from app.db.session import get_db
 from app.main import app
 
@@ -43,12 +45,19 @@ def pg_test_session_factory():
         autocommit=False,
         expire_on_commit=False,
     )
+    with SessionLocal() as db:
+        for email in ("alice@example.com", "usera@example.com", "userb@example.com"):
+            db.add(ApprovedUser(email=email, is_active=True, is_admin=False))
+        db.commit()
     yield SessionLocal
     engine.dispose()
 
 
 @pytest.fixture()
-def db_client(pg_test_session_factory):
+def db_client(pg_test_session_factory, monkeypatch):
+    monkeypatch.setenv("ALLOW_PASSWORD_AUTH", "true")
+    get_settings.cache_clear()
+
     def override_get_db():
         db = pg_test_session_factory()
         try:
@@ -62,6 +71,7 @@ def db_client(pg_test_session_factory):
             yield c
     finally:
         app.dependency_overrides.clear()
+        get_settings.cache_clear()
 
 
 def test_argon2id_password_hashing():
@@ -135,7 +145,11 @@ def test_register_login_logout_and_invalid_credentials(db_client: TestClient):
 
 def test_history_persistence_search_filter_usage_and_isolation(
     pg_test_session_factory,
+    monkeypatch,
 ):
+    monkeypatch.setenv("ALLOW_PASSWORD_AUTH", "true")
+    get_settings.cache_clear()
+
     def override_get_db():
         db = pg_test_session_factory()
         try:

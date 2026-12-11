@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.api.dependencies import get_optional_current_user
+from app.api.dependencies import get_current_user
 from app.db.models import User
 from app.db.session import get_db
 from app.providers import ProviderExecutionError
@@ -27,14 +27,13 @@ router = APIRouter(tags=["Correction"])
 async def correct_text(
     payload: CorrectionRequest,
     engine: CorrectionEngine = Depends(get_correction_engine),
-    current_user: User | None = Depends(get_optional_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CorrectionResponse:
     """Always returns Grammar Only plus rewrites for each requested tone."""
     try:
         result = await engine.process(payload)
-        if current_user is not None:
-            record_correction(db, current_user.id, payload, result)
+        record_correction(db, current_user.id, payload, result)
         return result
     except ConfigurationError as exc:
         raise HTTPException(
