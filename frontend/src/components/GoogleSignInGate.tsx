@@ -15,6 +15,8 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
     'Your sign-in session expired or could not be verified. Please try signing in again.',
   invalid_token:
     'We could not verify your Google sign-in response. Please try again.',
+  config_error:
+    'Google Sign-In is not fully configured on the backend. Please check OAuth environment settings.',
   identity_mismatch:
     'This email is associated with a different Google identity. Please contact an administrator.',
   session_expired:

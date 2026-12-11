@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import logging
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
@@ -35,6 +36,7 @@ from app.services.google_oidc_service import (
 from app.services.rate_limit_service import _client_ip, rate_limit_auth
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+logger = logging.getLogger(__name__)
 
 
 @router.get(
@@ -144,15 +146,23 @@ async def google_callback(
             expected_nonce=expected_nonce,
             settings=settings,
         )
-    except (GoogleOIDCError, ValueError):
-        record_auth_audit(
-            db,
-            email="unknown",
-            event_type="login_failed_invalid_token",
-            detail="Google token exchange or ID token verification failed",
-            ip_address=ip_address,
-        )
-        db.commit()
+    except ValueError as exc:
+        logger.error("Google OIDC configuration error during callback: %s", exc)
+        return _error_redirect("config_error")
+    except GoogleOIDCError as exc:
+        logger.warning("Google OIDC verification failed: %s", exc)
+        try:
+            record_auth_audit(
+                db,
+                email="unknown",
+                event_type="login_failed_invalid_token",
+                detail="Google token exchange or ID token verification failed",
+                ip_address=ip_address,
+            )
+            db.commit()
+        except Exception as audit_exc:
+            db.rollback()
+            logger.warning("Failed to record OIDC audit event: %s", type(audit_exc).__name__)
         return _error_redirect("invalid_token")
 
     try:
