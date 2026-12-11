@@ -1,4 +1,10 @@
 import type {
+  AdminSummary,
+  ApprovedUserCreatePayload,
+  ApprovedUserItem,
+  ApprovedUserListResponse,
+  ApprovedUserUpdatePayload,
+  AuthAuditLogListResponse,
   AuthResponse,
   CorrectionRequest,
   CorrectionResponse,
@@ -126,6 +132,67 @@ export function generateSmartReply(
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export function getGoogleLoginUrl(): string {
+  return `${API_BASE_URL}/auth/google/login`;
+}
+
+export function fetchAdminSummary(): Promise<AdminSummary> {
+  return requestJson<AdminSummary>('/admin/summary');
+}
+
+export function fetchAllowlist(params: {
+  search?: string;
+  limit?: number;
+  offset?: number;
+} = {}): Promise<ApprovedUserListResponse> {
+  const qs = new URLSearchParams();
+  if (params.search) qs.set('search', params.search);
+  if (params.limit !== undefined) qs.set('limit', String(params.limit));
+  if (params.offset !== undefined) qs.set('offset', String(params.offset));
+  const query = qs.toString();
+  return requestJson<ApprovedUserListResponse>(`/admin/allowlist${query ? `?${query}` : ''}`);
+}
+
+export function addApprovedUser(
+  payload: ApprovedUserCreatePayload,
+): Promise<ApprovedUserItem> {
+  return requestJson<ApprovedUserItem>('/admin/allowlist', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateApprovedUser(
+  entryId: string,
+  payload: ApprovedUserUpdatePayload,
+): Promise<ApprovedUserItem> {
+  return requestJson<ApprovedUserItem>(`/admin/allowlist/${entryId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteApprovedUser(entryId: string): Promise<void> {
+  return requestJson<void>(`/admin/allowlist/${entryId}`, {
+    method: 'DELETE',
+  });
+}
+
+export function fetchAuditLogs(params: {
+  email?: string;
+  event_type?: string;
+  limit?: number;
+  offset?: number;
+} = {}): Promise<AuthAuditLogListResponse> {
+  const qs = new URLSearchParams();
+  if (params.email) qs.set('email', params.email);
+  if (params.event_type) qs.set('event_type', params.event_type);
+  if (params.limit !== undefined) qs.set('limit', String(params.limit));
+  if (params.offset !== undefined) qs.set('offset', String(params.offset));
+  const query = qs.toString();
+  return requestJson<AuthAuditLogListResponse>(`/admin/audit-logs${query ? `?${query}` : ''}`);
 }
 
 export function registerUser(payload: {

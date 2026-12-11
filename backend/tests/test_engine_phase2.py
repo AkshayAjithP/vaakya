@@ -1,6 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
+import pytest
 from app.main import app
+
+pytestmark = pytest.mark.usefixtures("mock_authenticated_ai_user")
 from app.prompts import PromptMessages, build_grammar_prompt, build_tone_prompt
 from app.schemas.correction import (
     TONE_ORDER,

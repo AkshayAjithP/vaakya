@@ -45,6 +45,15 @@ class Settings(BaseSettings):
     auth_cookie_name: str = "akshara_session"
     auth_cookie_secure: bool = False
     auth_session_expire_hours: int = 168
+    allow_password_auth: bool = False
+    admin_bootstrap_email: str = ""
+
+    # Google OpenID Connect
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://127.0.0.1:8000/api/v1/auth/google/callback"
+    google_oauth_state_cookie_name: str = "akshara_oauth_state"
+    google_oauth_state_ttl_seconds: int = 300
 
     # Shared Rate Limiting & Maintenance
     rate_limit_enabled: bool = True
@@ -68,6 +77,11 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment.strip().lower() == "production"
+
+    @property
+    def normalized_admin_bootstrap_email(self) -> str | None:
+        cleaned = self.admin_bootstrap_email.strip().lower()
+        return cleaned or None
 
     def validate_openrouter_config(self) -> None:
         """Validate required OpenRouter settings when real AI mode is enabled."""
@@ -104,7 +118,20 @@ class Settings(BaseSettings):
             raise ValueError(
                 "DATABASE_URL must point to the production PostgreSQL instance."
             )
+        if self.allow_password_auth:
+            raise ValueError(
+                "ALLOW_PASSWORD_AUTH must be false in production."
+            )
         self.validate_openrouter_config()
+
+    def validate_google_oidc_config(self) -> None:
+        """Validate required Google OIDC settings before initiating or completing OAuth."""
+        if not self.google_client_id.strip():
+            raise ValueError("GOOGLE_CLIENT_ID is required for Google Sign-In.")
+        if not self.google_client_secret.strip():
+            raise ValueError("GOOGLE_CLIENT_SECRET is required for Google Sign-In.")
+        if not self.google_redirect_uri.strip():
+            raise ValueError("GOOGLE_REDIRECT_URI is required for Google Sign-In.")
 
 
 @lru_cache

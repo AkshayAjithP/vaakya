@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.api.dependencies import get_optional_current_user
+from app.api.dependencies import get_current_user
 from app.db.models import User
 from app.db.session import get_db
 from app.providers import ProviderExecutionError
@@ -27,22 +27,21 @@ router = APIRouter(tags=["Translation"])
 async def translate_text(
     payload: TranslationRequest,
     service: TranslationService = Depends(get_translation_service),
-    current_user: User | None = Depends(get_optional_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TranslationResponse:
     """Auto-detect source language and translate or transliterate to the target language."""
     try:
         result = await service.translate(payload)
-        if current_user is not None:
-            _add_usage_record(
-                db=db,
-                user_id=current_user.id,
-                operation=f"translate_{result.target_language.value}",
-                model_used=result.model_used,
-                is_mock=result.is_mock,
-                usage=result.usage,
-            )
-            db.commit()
+        _add_usage_record(
+            db=db,
+            user_id=current_user.id,
+            operation=f"translate_{result.target_language.value}",
+            model_used=result.model_used,
+            is_mock=result.is_mock,
+            usage=result.usage,
+        )
+        db.commit()
         return result
     except ConfigurationError as exc:
         raise HTTPException(

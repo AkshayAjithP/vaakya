@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import app
+
+pytestmark = pytest.mark.usefixtures("mock_authenticated_ai_user")
 from app.prompts.email import build_email_prompt
 from app.providers import MockCorrectionProvider, OpenRouterProvider
 from app.schemas.email import EmailTone
@@ -157,7 +159,7 @@ def test_openrouter_missing_fields_and_error_handling():
         )
         assert res.status_code == 502
     finally:
-        app.dependency_overrides.clear()
+        app.dependency_overrides.pop(get_email_service, None)
 
     def rate_limited(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(429, json={"error": {"message": "Rate limit"}})

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.api.dependencies import get_optional_current_user
+from app.api.dependencies import get_current_user
 from app.db.models import User
 from app.db.session import get_db
 from app.providers import ProviderExecutionError
@@ -27,14 +27,13 @@ router = APIRouter(tags=["Transformations"])
 async def transform_text(
     payload: TransformationRequest,
     service: TransformationService = Depends(get_transformation_service),
-    current_user: User | None = Depends(get_optional_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TransformationResponse:
     """Execute a Phase 4 text transformation."""
     try:
         result = await service.transform(payload)
-        if current_user is not None:
-            record_transformation(db, current_user.id, payload, result)
+        record_transformation(db, current_user.id, payload, result)
         return result
     except ConfigurationError as exc:
         raise HTTPException(

@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import app
+
+pytestmark = pytest.mark.usefixtures("mock_authenticated_ai_user")
 from app.prompts.translation import build_translation_prompt
 from app.providers import MockCorrectionProvider, OpenRouterProvider
 from app.schemas.translation import TargetLanguage
@@ -152,7 +154,7 @@ def test_openrouter_translation_single_request_and_manglish_script_guard():
         assert data["translated_text"] == "Ningal eppol varum?"
         assert data["usage"]["total_tokens"] == 95
     finally:
-        app.dependency_overrides.clear()
+        app.dependency_overrides.pop(get_translation_service, None)
 
     # Reject Malayalam Unicode script if provider mistakenly returns it for manglish
     def bad_script_handler(_request: httpx.Request) -> httpx.Response:
@@ -188,7 +190,7 @@ def test_openrouter_translation_single_request_and_manglish_script_guard():
         assert res_bad.status_code == 502
         assert "Roman/English characters" in res_bad.json()["detail"]
     finally:
-        app.dependency_overrides.clear()
+        app.dependency_overrides.pop(get_translation_service, None)
 
     # Error propagation (429)
     def rate_limit_handler(_request: httpx.Request) -> httpx.Response:

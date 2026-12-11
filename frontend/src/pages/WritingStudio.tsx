@@ -1,5 +1,6 @@
+import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { AuthModal } from '../components/AuthModal';
+import { GoogleSignInGate } from '../components/GoogleSignInGate';
 import { Header } from '../components/Header';
 import { ModeSelector } from '../components/ModeSelector';
 import { ResultsSection } from '../components/ResultsSection';
@@ -8,6 +9,7 @@ import { ToneSelector } from '../components/ToneSelector';
 import { TransformationPanel } from '../components/TransformationPanel';
 import { WritingEditor } from '../components/WritingEditor';
 import { AboutPage } from './AboutPage';
+import { AdminPage } from './AdminPage';
 import { EmailWriterPage } from './EmailWriterPage';
 import { HistoryPage } from './HistoryPage';
 import { PreferencesPage } from './PreferencesPage';
@@ -67,7 +69,7 @@ export function WritingStudio() {
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [apiMode, setApiMode] = useState<string | undefined>(undefined);
   const [user, setUser] = useState<User | null>(null);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
 
   const applyPreferences = (prefs: UserPreferences) => {
     setSelectedTones(prefs.preferred_tones);
@@ -100,6 +102,9 @@ export function WritingStudio() {
       })
       .catch(() => {
         if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
       });
 
     return () => {
@@ -107,21 +112,12 @@ export function WritingStudio() {
     };
   }, []);
 
-  const handleAuthSuccess = async (authenticatedUser: User) => {
-    setUser(authenticatedUser);
-    try {
-      const prefs = await fetchPreferences();
-      applyPreferences(prefs);
-    } catch {
-      // Non-fatal
-    }
-  };
-
   const handleLogout = async () => {
     try {
       await logoutUser();
     } finally {
       setUser(null);
+      setActivePage('studio');
       setSavedKeys({});
     }
   };
@@ -253,7 +249,6 @@ export function WritingStudio() {
 
   const handleSaveResult = async (key: string, payload: SavedResultCreate) => {
     if (!user) {
-      setAuthModalOpen(true);
       return;
     }
     try {
@@ -263,6 +258,21 @@ export function WritingStudio() {
       // Ignore transient save error
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F8F9FB] px-4">
+        <div className="surface-3d flex items-center gap-3 rounded-2xl border px-6 py-4 text-sm font-medium text-slate-700">
+          <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+          <span>Verifying session…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <GoogleSignInGate />;
+  }
 
   return (
     <div className="flex min-h-screen bg-[#F8F9FB]">
@@ -277,7 +287,7 @@ export function WritingStudio() {
           setApiError(null);
         }}
         user={user}
-        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenAuth={() => undefined}
         onLogout={() => void handleLogout()}
       />
 
@@ -288,7 +298,7 @@ export function WritingStudio() {
           apiMode={apiMode}
           activePage={activePage}
           user={user}
-          onOpenAuth={() => setAuthModalOpen(true)}
+          onOpenAuth={() => undefined}
         />
 
         <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -356,34 +366,32 @@ export function WritingStudio() {
           {activePage === 'history' && (
             <HistoryPage
               isAuthenticated={Boolean(user)}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={() => undefined}
             />
           )}
 
           {activePage === 'saved' && (
             <SavedPage
               isAuthenticated={Boolean(user)}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={() => undefined}
             />
           )}
 
           {activePage === 'preferences' && (
             <PreferencesPage
               isAuthenticated={Boolean(user)}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={() => undefined}
               onPreferencesSaved={applyPreferences}
             />
+          )}
+
+          {activePage === 'admin' && user.role === 'admin' && (
+            <AdminPage currentUserEmail={user.email} />
           )}
 
           {activePage === 'about' && <AboutPage />}
         </main>
       </div>
-
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        onSuccess={(u) => void handleAuthSuccess(u)}
-      />
     </div>
   );
 }
