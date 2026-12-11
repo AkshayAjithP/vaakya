@@ -74,6 +74,16 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 
+    @field_validator(
+        "google_client_id",
+        "google_client_secret",
+        "google_redirect_uri",
+        mode="before",
+    )
+    @classmethod
+    def strip_oauth_strings(cls, value: str) -> str:
+        return value.strip() if isinstance(value, str) else value
+
     @property
     def is_production(self) -> bool:
         return self.environment.strip().lower() == "production"

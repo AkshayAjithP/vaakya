@@ -463,6 +463,17 @@ def update_preferences(
     user_id: uuid.UUID,
     payload: UserPreferenceUpdate,
 ) -> UserPreferenceResponse:
+    from app.services.model_service import is_model_available
+
+    cleaned_model = payload.preferred_model.strip() if payload.preferred_model else None
+    if cleaned_model:
+        if not is_model_available(db, cleaned_model):
+            raise ValueError(
+                f"Selected AI model '{cleaned_model}' is not available or is disabled."
+            )
+    else:
+        cleaned_model = None
+
     prefs = db.scalar(select(UserPreference).where(UserPreference.user_id == user_id))
     if prefs is None:
         prefs = UserPreference(user_id=user_id)
@@ -470,7 +481,7 @@ def update_preferences(
 
     prefs.preferred_tones = [t.value for t in payload.preferred_tones]
     prefs.default_mode = payload.default_mode
-    prefs.preferred_model = payload.preferred_model
+    prefs.preferred_model = cleaned_model
     prefs.auto_explain = payload.auto_explain
     prefs.compact_view = payload.compact_view
     db.commit()

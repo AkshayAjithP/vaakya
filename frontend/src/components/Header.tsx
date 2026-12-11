@@ -1,5 +1,6 @@
 import { LogIn, Menu } from 'lucide-react';
-import type { AppPage, User } from '../types/writing';
+import type { AIModelUserItem, AppPage, User } from '../types/writing';
+import { ModelSelector } from './ModelSelector';
 
 interface HeaderProps {
   onOpenSidebar: () => void;
@@ -8,6 +9,13 @@ interface HeaderProps {
   activePage: AppPage;
   user: User | null;
   onOpenAuth: () => void;
+  availableModels?: AIModelUserItem[];
+  selectedModelId?: string;
+  modelsLoading?: boolean;
+  modelSaving?: boolean;
+  modelSavedNotice?: boolean;
+  modelError?: string | null;
+  onSelectModel?: (modelId: string) => void;
 }
 
 const PAGE_TITLES: Record<AppPage, { title: string; subtitle: string }> = {
@@ -56,6 +64,13 @@ export function Header({
   activePage,
   user,
   onOpenAuth,
+  availableModels = [],
+  selectedModelId = '',
+  modelsLoading = false,
+  modelSaving = false,
+  modelSavedNotice = false,
+  modelError = null,
+  onSelectModel,
 }: HeaderProps) {
   const statusStyles = {
     checking: {
@@ -99,7 +114,19 @@ export function Header({
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        {user && onSelectModel && (
+          <ModelSelector
+            models={availableModels}
+            selectedModelId={selectedModelId}
+            isLoading={modelsLoading}
+            isSaving={modelSaving}
+            savedNotice={modelSavedNotice}
+            error={modelError}
+            onSelectModel={onSelectModel}
+          />
+        )}
+
         {!user && (
           <button
             type="button"

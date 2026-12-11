@@ -13,6 +13,7 @@ from app.api.routes import (
     health,
     history,
     maintenance,
+    models,
     preferences,
     saved,
     smart_reply,
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(history.router, prefix=settings.api_v1_prefix)
     app.include_router(saved.router, prefix=settings.api_v1_prefix)
     app.include_router(preferences.router, prefix=settings.api_v1_prefix)
+    app.include_router(models.router, prefix=settings.api_v1_prefix)
     app.include_router(usage.router, prefix=settings.api_v1_prefix)
     app.include_router(maintenance.router, prefix=settings.api_v1_prefix)
 

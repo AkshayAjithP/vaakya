@@ -1,4 +1,9 @@
+from fastapi import Depends
+from sqlalchemy.orm import Session
+from app.api.dependencies import get_current_user
 from app.core.config import get_settings
+from app.db.models import User
+from app.db.session import get_db
 from app.prompts.transformations import build_transformation_prompt
 from app.providers import BaseCorrectionProvider, ProviderExecutionError
 from app.schemas.correction import CorrectionRequest
@@ -8,7 +13,7 @@ from app.schemas.transformations import (
     TransformationRequest,
     TransformationResponse,
 )
-from app.services.correction_service import build_provider
+from app.services.correction_service import resolve_user_provider
 from app.services.response_service import ResponseValidationError
 from app.services.validation_service import ValidationService
 
@@ -78,8 +83,11 @@ class TransformationService:
         )
 
 
-def get_transformation_service() -> TransformationService:
+def get_transformation_service(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> TransformationService:
     """Dependency provider for TransformationService."""
     settings = get_settings()
-    provider = build_provider(settings)
+    provider = resolve_user_provider(settings, db, current_user)
     return TransformationService(provider=provider)

@@ -1,5 +1,10 @@
 import type {
   AdminSummary,
+  AIModelAdminItem,
+  AIModelAdminListResponse,
+  AIModelCreatePayload,
+  AIModelUpdatePayload,
+  AIModelUserListResponse,
   ApprovedUserCreatePayload,
   ApprovedUserItem,
   ApprovedUserListResponse,
@@ -193,6 +198,39 @@ export function fetchAuditLogs(params: {
   if (params.offset !== undefined) qs.set('offset', String(params.offset));
   const query = qs.toString();
   return requestJson<AuthAuditLogListResponse>(`/admin/audit-logs${query ? `?${query}` : ''}`);
+}
+
+export function fetchAvailableModels(): Promise<AIModelUserListResponse> {
+  return requestJson<AIModelUserListResponse>('/models');
+}
+
+export function fetchAdminModels(): Promise<AIModelAdminListResponse> {
+  return requestJson<AIModelAdminListResponse>('/admin/models');
+}
+
+export function createAdminModel(
+  payload: AIModelCreatePayload,
+): Promise<AIModelAdminItem> {
+  return requestJson<AIModelAdminItem>('/admin/models', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminModel(
+  modelId: string,
+  payload: AIModelUpdatePayload,
+): Promise<AIModelAdminItem> {
+  return requestJson<AIModelAdminItem>(`/admin/models/${modelId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminModel(modelId: string): Promise<void> {
+  return requestJson<void>(`/admin/models/${modelId}`, {
+    method: 'DELETE',
+  });
 }
 
 export function registerUser(payload: {

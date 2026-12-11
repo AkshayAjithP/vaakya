@@ -147,7 +147,7 @@ def test_google_id_token_claim_verification(monkeypatch):
     def _mock_claims(claims: dict):
         monkeypatch.setattr(
             "app.services.google_oidc_service.google_id_token.verify_oauth2_token",
-            lambda _tok, _req, audience: claims,
+            lambda _tok, _req, audience, **_kwargs: claims,
         )
 
     base_claims = {
@@ -190,7 +190,7 @@ async def test_pkce_code_verifier_sent_in_token_exchange(monkeypatch):
 
     monkeypatch.setattr(
         "app.services.google_oidc_service.google_id_token.verify_oauth2_token",
-        lambda _tok, _req, audience: {
+        lambda _tok, _req, audience, **_kwargs: {
             "iss": "accounts.google.com",
             "aud": audience,
             "nonce": "n-pkce",
@@ -441,3 +441,33 @@ def test_password_auth_disabled_by_default_and_production_guard(oidc_client):
             use_mock_ai=True,
             allow_password_auth=True,
         ).validate_production_config()
+
+
+def test_google_oidc_settings_strip_trailing_whitespace():
+    s = Settings(
+        google_client_id="  cid-123.apps.googleusercontent.com\n",
+        google_client_secret="secret-456\n",
+        google_redirect_uri=" http://localhost:5173/api/v1/auth/google/callback \n",
+    )
+    assert s.google_client_id == "cid-123.apps.googleusercontent.com"
+    assert s.google_client_secret == "secret-456"
+    assert s.google_redirect_uri == "http://localhost:5173/api/v1/auth/google/callback"
+
+
+def test_google_token_exchange_invalid_client_redirects_to_invalid_token(
+    oidc_client, monkeypatch
+):
+    client, _ = oidc_client
+    state, _, _ = _initiate_google_login(client)
+
+    async def fake_exchange_401(**_kwargs):
+        from app.services.google_oidc_service import GoogleOIDCError
+
+        raise GoogleOIDCError("Google authorization code exchange failed.")
+
+    monkeypatch.setattr(
+        "app.api.routes.auth.exchange_code_and_verify_id_token", fake_exchange_401
+    )
+    res = client.get(f"/api/v1/auth/google/callback?code=c-bad&state={state}")
+    assert res.status_code == 302
+    assert res.headers["location"] == "/?auth_error=invalid_token"

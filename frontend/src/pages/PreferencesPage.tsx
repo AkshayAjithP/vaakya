@@ -2,11 +2,13 @@ import { BarChart3, Check, Loader2, Save, Sliders } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ApiError,
+  fetchAvailableModels,
   fetchPreferences,
   fetchUsageSummary,
   updatePreferences,
 } from '../services/api';
 import type {
+  AIModelUserItem,
   ToneId,
   UsageSummary,
   UserPreferences,
@@ -32,6 +34,8 @@ export function PreferencesPage({
   ]);
   const [defaultMode, setDefaultMode] = useState<WorkspaceMode>('grammar');
   const [preferredModel, setPreferredModel] = useState('');
+  const [availableModels, setAvailableModels] = useState<AIModelUserItem[]>([]);
+  const [defaultModelId, setDefaultModelId] = useState<string>('');
   const [autoExplain, setAutoExplain] = useState(false);
   const [compactView, setCompactView] = useState(false);
   const [usage, setUsage] = useState<UsageSummary | null>(null);
@@ -45,13 +49,18 @@ export function PreferencesPage({
     setIsLoading(true);
     setError(null);
     try {
-      const [prefs, usageData] = await Promise.all([
+      const [prefs, usageData, modelsData] = await Promise.all([
         fetchPreferences(),
         fetchUsageSummary(),
+        fetchAvailableModels().catch(() => null),
       ]);
       setPreferredTones(prefs.preferred_tones);
       setDefaultMode(prefs.default_mode);
       setPreferredModel(prefs.preferred_model ?? '');
+      if (modelsData) {
+        setAvailableModels(modelsData.items);
+        setDefaultModelId(modelsData.default_model_id);
+      }
       setAutoExplain(prefs.auto_explain);
       setCompactView(prefs.compact_view);
       setUsage(usageData);
@@ -209,16 +218,28 @@ export function PreferencesPage({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Preferred AI Model (optional)
+            <label
+              htmlFor="preferred-ai-model"
+              className="block text-xs font-medium text-slate-700"
+            >
+              Preferred AI Model
             </label>
-            <input
-              type="text"
+            <select
+              id="preferred-ai-model"
               value={preferredModel}
               onChange={(e) => setPreferredModel(e.target.value)}
-              placeholder="Default server model (e.g., openai/gpt-4o-mini)"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
-            />
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="">
+                Use System Default{defaultModelId ? ` (${defaultModelId})` : ''}
+              </option>
+              {availableModels.map((model) => (
+                <option key={model.id} value={model.model_id}>
+                  {model.display_name} — {model.provider}
+                  {model.is_default ? ' (Default)' : ''}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 

@@ -1,4 +1,5 @@
 import hmac
+import logging
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -8,6 +9,8 @@ from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from app.core.config import Settings
 from app.core.security import generate_pkce_pair, sign_oauth_state_payload
+
+logger = logging.getLogger(__name__)
 
 GOOGLE_AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
@@ -70,8 +73,10 @@ def verify_google_id_token_claims(
             raw_id_token,
             google_requests.Request(),
             audience=client_id,
+            clock_skew_in_seconds=10,
         )
     except Exception as exc:
+        logger.warning("Google ID token verification failed: %s", type(exc).__name__)
         raise GoogleOIDCError("Invalid or expired Google ID token.") from exc
 
     if not isinstance(claims, dict):
@@ -138,6 +143,18 @@ async def exchange_code_and_verify_id_token(
         except httpx.HTTPError as exc:
             raise GoogleOIDCError("Failed to contact Google token endpoint.") from exc
         if resp.status_code != 200:
+            oauth_err = "unknown_error"
+            try:
+                err_body = resp.json()
+                if isinstance(err_body, dict) and isinstance(err_body.get("error"), str):
+                    oauth_err = err_body["error"]
+            except ValueError:
+                pass
+            logger.warning(
+                "Google token exchange failed with HTTP %d (%s)",
+                resp.status_code,
+                oauth_err,
+            )
             raise GoogleOIDCError("Google authorization code exchange failed.")
         try:
             return resp.json()

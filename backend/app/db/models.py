@@ -341,3 +341,48 @@ class AuthAuditLog(Base):
     @validates("email")
     def _normalize_email(self, _key: str, value: str) -> str:
         return value.strip().lower()
+
+
+class AIModel(TimestampMixin, Base):
+    __tablename__ = "ai_models"
+    __table_args__ = (
+        Index("ix_ai_models_enabled_sort", "is_enabled", "sort_order"),
+        Index(
+            "uq_ai_models_single_default",
+            "is_default",
+            unique=True,
+            postgresql_where=text("is_default IS TRUE"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    model_id: Mapped[str] = mapped_column(
+        String(120), unique=True, index=True, nullable=False
+    )
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    provider: Mapped[str] = mapped_column(String(80), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    is_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true"), nullable=False
+    )
+    is_default: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    sort_order: Mapped[int] = mapped_column(
+        Integer, default=0, server_default=text("0"), nullable=False
+    )
+    created_by_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    @validates("model_id", "display_name", "provider")
+    def _validate_non_empty(self, key: str, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError(f"{key} cannot be empty.")
+        return cleaned
+
+    @validates("created_by_email")
+    def _normalize_created_by(self, _key: str, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().lower()
+        return cleaned or None
