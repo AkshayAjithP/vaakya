@@ -34,9 +34,9 @@ jobs:
           fi
           gcloud config set project akshara-spudatha-prod --quiet
           gcloud config get-value project
-          PROJECT_ID="$(gcloud projects describe akshara-spudatha-prod --format='value(projectId)')"
-          echo "Verified projectId: ${PROJECT_ID}"
-          if [ "${PROJECT_ID}" != "akshara-spudatha-prod" ]; then
-            echo "Unexpected projectId: ${PROJECT_ID}" >&2
+          REVISION="$(gcloud run services describe akshara-spudatha --project=akshara-spudatha-prod --region=asia-south1 --format='value(status.latestReadyRevisionName)')"
+          echo "Verified Cloud Run service in akshara-spudatha-prod (active revision: ${REVISION})"
+          if [ -z "${REVISION}" ]; then
+            echo "Could not read Cloud Run service in akshara-spudatha-prod" >&2
             exit 1
           fi
