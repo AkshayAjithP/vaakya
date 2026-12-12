@@ -29,6 +29,8 @@ import type {
   SavedResultListResponse,
   SmartReplyRequest,
   SmartReplyResponse,
+  ToneAnalysisRequest,
+  ToneAnalysisResponse,
   TransformationRequest,
   TransformationResponse,
   TranslationRequest,
@@ -138,6 +140,15 @@ export function generateSmartReply(
   payload: SmartReplyRequest,
 ): Promise<SmartReplyResponse> {
   return requestJson<SmartReplyResponse>('/smart-reply', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function analyzeTone(
+  payload: ToneAnalysisRequest,
+): Promise<ToneAnalysisResponse> {
+  return requestJson<ToneAnalysisResponse>('/analyze-tone', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

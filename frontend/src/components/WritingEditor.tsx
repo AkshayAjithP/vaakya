@@ -1,5 +1,12 @@
 import { AlertCircle, Eraser, FileText } from 'lucide-react';
+import { useEffect } from 'react';
+import {
+  SPEECH_LANGUAGE_CODES,
+  useSpeechRecognition,
+} from '../hooks/useSpeechRecognition';
 import { MAX_INPUT_CHARS, SAMPLE_PROMPTS } from '../utils/tones';
+import { VoiceInputButton } from './VoiceInputButton';
+import { VoiceStatusBanner } from './VoiceStatusBanner';
 
 interface WritingEditorProps {
   value: string;
@@ -19,6 +26,28 @@ export function WritingEditor({
   const charCount = value.length;
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
 
+  const {
+    isSupported,
+    isListening,
+    status,
+    errorCode,
+    interimTranscript,
+    start,
+    stop,
+    resetStatus,
+  } = useSpeechRecognition({
+    value,
+    onTextChange: onChange,
+    lang: SPEECH_LANGUAGE_CODES.english,
+    maxLength: MAX_INPUT_CHARS,
+  });
+
+  useEffect(() => {
+    if (disabled && isListening) {
+      stop();
+    }
+  }, [disabled, isListening, stop]);
+
   return (
     <section className="surface-3d rounded-2xl border">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3 dark:border-[#263248]">
@@ -27,7 +56,15 @@ export function WritingEditor({
           <span>Original Text</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <VoiceInputButton
+            status={status}
+            isSupported={isSupported}
+            disabled={disabled}
+            fieldLabel="original text"
+            onStart={start}
+            onStop={stop}
+          />
           {!value && (
             <button
               type="button"
@@ -40,7 +77,10 @@ export function WritingEditor({
           )}
           <button
             type="button"
-            onClick={onClear}
+            onClick={() => {
+              if (isListening) stop();
+              onClear();
+            }}
             disabled={disabled || value.length === 0}
             className="btn-3d-secondary inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]"
           >
@@ -66,6 +106,13 @@ export function WritingEditor({
             className="w-full resize-y border-0 bg-transparent text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60 dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
           />
         </div>
+
+        <VoiceStatusBanner
+          status={status}
+          errorCode={errorCode}
+          interimTranscript={interimTranscript}
+          onDismiss={resetStatus}
+        />
 
         {validationError && (
           <div

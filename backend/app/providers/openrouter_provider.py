@@ -3,11 +3,13 @@ import logging
 import re
 from typing import Any, Callable, TypeVar
 import httpx
+from pydantic import ValidationError
 from app.core.config import Settings
 from app.prompts import PromptMessages, build_correction_json_schema
 from app.prompts.email import build_email_json_schema
 from app.prompts.explanations import build_explanation_json_schema
 from app.prompts.smart_reply import build_smart_reply_json_schema
+from app.prompts.tone_analysis import build_tone_analysis_json_schema
 from app.prompts.transformations import build_transformation_json_schema
 from app.prompts.translation import build_translation_json_schema
 from app.providers.base import (
@@ -29,6 +31,7 @@ from app.schemas.correction import (
 from app.schemas.email import EmailTone
 from app.schemas.explanations import ExplanationItem
 from app.schemas.smart_reply import ReplyTone
+from app.schemas.tone_analysis import ToneAnalysisResponse
 from app.schemas.transformations import TransformationItem, TransformationOperation
 from app.schemas.translation import TargetLanguage
 
@@ -143,6 +146,20 @@ class OpenRouterProvider(BaseCorrectionProvider):
             prompt=prompt,
             json_schema=json_schema,
             parser=self._parse_smart_reply_response,
+        )
+
+    async def analyze_tone(
+        self,
+        text: str,
+        context: str | None,
+        prompt: PromptMessages,
+    ) -> ToneAnalysisResponse:
+        _ = context
+        json_schema = build_tone_analysis_json_schema()
+        return await self._execute_structured_request(
+            prompt=prompt,
+            json_schema=json_schema,
+            parser=lambda data: self._parse_tone_analysis_response(data, original_text=text),
         )
 
     async def _execute_structured_request(
@@ -530,6 +547,26 @@ class OpenRouterProvider(BaseCorrectionProvider):
             is_mock=False,
             usage=usage,
         )
+
+    def _parse_tone_analysis_response(
+        self,
+        data: dict[str, Any],
+        *,
+        original_text: str,
+    ) -> ToneAnalysisResponse:
+        parsed, model_used, usage = self._extract_json_object_and_meta(data)
+        payload = dict(parsed)
+        payload["original_text"] = original_text
+        payload["model_used"] = model_used
+        payload["is_mock"] = False
+        payload["usage"] = usage.model_dump() if usage is not None else None
+
+        try:
+            return ToneAnalysisResponse.model_validate(payload)
+        except ValidationError as exc:
+            raise ProviderExecutionError(
+                f"AI response failed tone analysis schema validation: {exc.errors()[0]['msg']}"
+            ) from exc
 
     @staticmethod
     def _strip_markdown_fences(content: str) -> str:

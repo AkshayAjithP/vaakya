@@ -1,12 +1,46 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SpeechRecognitionInstanceLike } from '../../hooks/useSpeechRecognition';
 import * as api from '../../services/api';
 import { TranslatePage } from '../TranslatePage';
 
+class MockSpeechRecognition implements SpeechRecognitionInstanceLike {
+  static instances: MockSpeechRecognition[] = [];
+  lang = '';
+  continuous = false;
+  interimResults = false;
+  onstart: (() => void) | null = null;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; length: number; [i: number]: { transcript: string } }> }) => void) | null = null;
+  onerror: ((event: { error: string }) => void) | null = null;
+  onend: (() => void) | null = null;
+  start = vi.fn(() => {
+    this.onstart?.();
+  });
+  stop = vi.fn(() => {
+    this.onend?.();
+  });
+  abort = vi.fn();
+
+  constructor() {
+    MockSpeechRecognition.instances.push(this);
+  }
+}
+
 describe('TranslatePage', () => {
+  const originalSpeech = (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+  const originalWebkit = (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
+
   beforeEach(() => {
     vi.restoreAllMocks();
+    MockSpeechRecognition.instances = [];
+    (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition = MockSpeechRecognition;
+    (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = undefined;
+  });
+
+  afterEach(() => {
+    (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition = originalSpeech;
+    (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = originalWebkit;
   });
 
   it('validates empty input, translates into Manglish, supports editing, copying, and re-translating', async () => {
@@ -64,5 +98,76 @@ describe('TranslatePage', () => {
     expect(translateSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ target_language: 'hindi' }),
     );
+  });
+
+  it('supports speech language selection without altering target language, appends speech, and enforces 5000-char limit', async () => {
+    const user = userEvent.setup();
+    const translateSpy = vi.spyOn(api, 'translateText');
+
+    render(<TranslatePage />);
+
+    const speechSelect = screen.getByLabelText('Speech Language') as HTMLSelectElement;
+    expect(speechSelect.value).toBe('en-IN');
+
+    // Target language defaults to manglish and stays manglish when speech language changes
+    const manglishBtn = screen.getByRole('button', { name: /Manglish/i });
+    expect(manglishBtn).toHaveAttribute('aria-pressed', 'true');
+
+    await user.selectOptions(speechSelect, 'ml-IN');
+    expect(speechSelect.value).toBe('ml-IN');
+    expect(manglishBtn).toHaveAttribute('aria-pressed', 'true');
+
+    await user.selectOptions(speechSelect, 'hi-IN');
+    expect(speechSelect.value).toBe('hi-IN');
+    await user.selectOptions(speechSelect, 'mr-IN');
+    expect(speechSelect.value).toBe('mr-IN');
+
+    const sourceInput = screen.getByLabelText(/Source text to translate/i);
+    await user.type(sourceInput, 'Prefix');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Start voice input for source text' }),
+    );
+    const inst = MockSpeechRecognition.instances[0];
+    expect(inst.lang).toBe('mr-IN');
+
+    act(() => {
+      inst.onresult?.({
+        resultIndex: 0,
+        results: {
+          length: 1,
+          0: { isFinal: true, length: 1, 0: { transcript: 'नमस्कार' } },
+        },
+      });
+    });
+
+    expect(sourceInput).toHaveValue('Prefix नमस्कार');
+    expect(translateSpy).not.toHaveBeenCalled();
+
+    // Enforce 5000-character limit
+    await user.clear(sourceInput);
+    await user.click(
+      screen.getByRole('button', { name: 'Stop voice input for source text' }),
+    );
+    const longPrefix = 'x'.repeat(4997);
+    await user.click(sourceInput);
+    // Set via paste/change by typing short or fireEvent
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.change(sourceInput, { target: { value: longPrefix } });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Start voice input for source text' }),
+    );
+    const inst2 = MockSpeechRecognition.instances[1];
+    act(() => {
+      inst2.onresult?.({
+        resultIndex: 0,
+        results: {
+          length: 1,
+          0: { isFinal: true, length: 1, 0: { transcript: '123456' } },
+        },
+      });
+    });
+    expect((sourceInput as HTMLTextAreaElement).value.length).toBe(5000);
   });
 });

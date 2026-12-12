@@ -14,6 +14,29 @@ from app.schemas.correction import TONE_METADATA, ToneOption, ToneRewriteResult
 from app.schemas.email import EmailTone
 from app.schemas.explanations import ExplanationItem
 from app.schemas.smart_reply import ReplyTone
+from app.schemas.tone_analysis import (
+    AssertivenessAssessment,
+    AssertivenessLevel,
+    ClarityAssessment,
+    ClarityLevel,
+    CommunicationQuality,
+    ConcisenessAssessment,
+    ConcisenessLevel,
+    ConfidenceLevel,
+    ContextSufficiency,
+    EmotionalSignalItem,
+    EmotionLabel,
+    EvidencePhrase,
+    IntensityLevel,
+    PolitenessAssessment,
+    PolitenessLevel,
+    ProfessionalismAssessment,
+    ProfessionalismLevel,
+    RecipientPerception,
+    ToneAnalysisResponse,
+    ToneAssessment,
+    ToneLabel,
+)
 from app.schemas.transformations import TransformationItem, TransformationOperation
 from app.schemas.translation import TargetLanguage
 
@@ -544,6 +567,433 @@ class MockCorrectionProvider(BaseCorrectionProvider):
             reply=reply,
             needs_clarification=needs_clarification,
             clarification_note=clarification_note,
+            model_used=self.model_name,
+            is_mock=self.is_mock,
+            usage=None,
+        )
+
+    async def analyze_tone(
+        self,
+        text: str,
+        context: str | None,
+        prompt: PromptMessages,
+    ) -> ToneAnalysisResponse:
+        _ = (context, prompt)
+        lowered = text.lower()
+        words = text.split()
+
+        if len(words) <= 3 or len(text.strip()) <= 20:
+            return ToneAnalysisResponse(
+                original_text=text,
+                summary=(
+                    "The message is very brief, so its tone appears neutral or clipped, "
+                    "and additional context is needed to interpret intent reliably."
+                ),
+                primary_tone=ToneAssessment(
+                    tone=ToneLabel.NEUTRAL,
+                    confidence=ConfidenceLevel.LOW,
+                ),
+                secondary_tones=[
+                    ToneAssessment(tone=ToneLabel.DIRECT, confidence=ConfidenceLevel.LOW)
+                ],
+                emotional_signals=[
+                    EmotionalSignalItem(
+                        emotion=EmotionLabel.NEUTRAL,
+                        intensity=IntensityLevel.SUBTLE,
+                        confidence=ConfidenceLevel.LOW,
+                        evidence=text.strip(),
+                    )
+                ],
+                communication_quality=CommunicationQuality(
+                    politeness=PolitenessAssessment(
+                        level=PolitenessLevel.MODERATE,
+                        note="No impolite wording is present, though brevity can feel abrupt without context.",
+                    ),
+                    professionalism=ProfessionalismAssessment(
+                        level=ProfessionalismLevel.MODERATE,
+                        note="Acceptable in quick chat, though minimal for formal email.",
+                    ),
+                    assertiveness=AssertivenessAssessment(
+                        level=AssertivenessLevel.BALANCED,
+                        note="Minimal wording gives little indication of pressure or passivity.",
+                    ),
+                    clarity=ClarityAssessment(
+                        level=ClarityLevel.MODERATE,
+                        note="Clear at face value, but lacks background or next steps.",
+                    ),
+                    conciseness=ConcisenessAssessment(
+                        level=ConcisenessLevel.CONCISE,
+                        note="Very short message.",
+                    ),
+                ),
+                recipient_perception=RecipientPerception(
+                    likely_interpretation=(
+                        "Recipients may read this as a quick acknowledgment, or potentially "
+                        "as curt depending on prior conversation."
+                    ),
+                    potential_risks=[
+                        "Brevity could be misread as disinterest or terseness in formal settings."
+                    ],
+                    context_sufficiency=ContextSufficiency.LIMITED,
+                    uncertainty_note=(
+                        "Message is too short and lacks surrounding conversation context "
+                        "for high-confidence tone or emotion inference."
+                    ),
+                ),
+                evidence_phrases=[
+                    EvidencePhrase(
+                        phrase=text.strip(),
+                        signal="brevity / limited context",
+                        explanation="Short phrasing provides minimal linguistic cues.",
+                    )
+                ],
+                improvement_suggestions=[
+                    "Add a brief greeting or one clarifying sentence if writing to an external or formal recipient."
+                ],
+                suggested_alternative=None,
+                model_used=self.model_name,
+                is_mock=self.is_mock,
+                usage=None,
+            )
+
+        if any(
+            kw in lowered
+            for kw in (
+                "frustrated",
+                "unacceptable",
+                "still waiting",
+                "delay",
+                "disappointed",
+                "ridiculous",
+                "tired of",
+                "again",
+            )
+        ):
+            snippet = text.strip()[:80]
+            return ToneAnalysisResponse(
+                original_text=text,
+                summary=(
+                    "The message conveys noticeable frustration and urgency, using direct "
+                    "language that signals dissatisfaction with a current situation."
+                ),
+                primary_tone=ToneAssessment(
+                    tone=ToneLabel.DIRECT,
+                    confidence=ConfidenceLevel.HIGH,
+                ),
+                secondary_tones=[
+                    ToneAssessment(tone=ToneLabel.ASSERTIVE, confidence=ConfidenceLevel.MEDIUM)
+                ],
+                emotional_signals=[
+                    EmotionalSignalItem(
+                        emotion=EmotionLabel.FRUSTRATION,
+                        intensity=IntensityLevel.MODERATE,
+                        confidence=ConfidenceLevel.HIGH,
+                        evidence=snippet,
+                    ),
+                    EmotionalSignalItem(
+                        emotion=EmotionLabel.DISAPPOINTMENT,
+                        intensity=IntensityLevel.SUBTLE,
+                        confidence=ConfidenceLevel.MEDIUM,
+                        evidence=snippet,
+                    ),
+                ],
+                communication_quality=CommunicationQuality(
+                    politeness=PolitenessAssessment(
+                        level=PolitenessLevel.LOW,
+                        note="Direct expression of dissatisfaction reduces warmth.",
+                    ),
+                    professionalism=ProfessionalismAssessment(
+                        level=ProfessionalismLevel.MODERATE,
+                        note="States the issue clearly, though softening the phrasing would improve workplace tone.",
+                    ),
+                    assertiveness=AssertivenessAssessment(
+                        level=AssertivenessLevel.ASSERTIVE,
+                        note="Firmly communicates expectations without personal insults.",
+                    ),
+                    clarity=ClarityAssessment(
+                        level=ClarityLevel.CLEAR,
+                        note="The core concern is unmistakable.",
+                    ),
+                    conciseness=ConcisenessAssessment(
+                        level=ConcisenessLevel.BALANCED,
+                        note="Focused on the issue without excessive filler.",
+                    ),
+                ),
+                recipient_perception=RecipientPerception(
+                    likely_interpretation=(
+                        "The recipient will likely recognize urgency and dissatisfaction "
+                        "and feel pressured to respond quickly."
+                    ),
+                    potential_risks=[
+                        "May put the recipient on the defensive if not paired with a constructive next step."
+                    ],
+                    context_sufficiency=ContextSufficiency.SUFFICIENT,
+                    uncertainty_note=None,
+                ),
+                evidence_phrases=[
+                    EvidencePhrase(
+                        phrase=snippet,
+                        signal="frustration / directness",
+                        explanation="Phrasing highlights unmet expectations or repeated delays.",
+                    )
+                ],
+                improvement_suggestions=[
+                    "Acknowledge the shared goal and state the specific action or timeline needed.",
+                    "Replace charged phrasing with neutral, outcome-focused wording.",
+                ],
+                suggested_alternative=(
+                    "I wanted to follow up on this as the delay is impacting our timeline. "
+                    "Could you please share an updated status and expected completion time?"
+                ),
+                model_used=self.model_name,
+                is_mock=self.is_mock,
+                usage=None,
+            )
+
+        if any(
+            kw in lowered
+            for kw in (
+                "deadline",
+                "by eod",
+                "by friday",
+                "by monday",
+                "need this",
+                "cannot",
+                "won't be able",
+                "not possible",
+                "action required",
+                "please send",
+            )
+        ):
+            snippet = text.strip()[:80]
+            return ToneAnalysisResponse(
+                original_text=text,
+                summary=(
+                    "The message is direct, clear, and assertive, setting expectations "
+                    "firmly without sounding hostile or rude."
+                ),
+                primary_tone=ToneAssessment(
+                    tone=ToneLabel.DIRECT,
+                    confidence=ConfidenceLevel.HIGH,
+                ),
+                secondary_tones=[
+                    ToneAssessment(tone=ToneLabel.PROFESSIONAL, confidence=ConfidenceLevel.HIGH),
+                    ToneAssessment(tone=ToneLabel.ASSERTIVE, confidence=ConfidenceLevel.MEDIUM),
+                ],
+                emotional_signals=[
+                    EmotionalSignalItem(
+                        emotion=EmotionLabel.CONFIDENCE,
+                        intensity=IntensityLevel.MODERATE,
+                        confidence=ConfidenceLevel.MEDIUM,
+                        evidence=snippet,
+                    ),
+                    EmotionalSignalItem(
+                        emotion=EmotionLabel.NEUTRAL,
+                        intensity=IntensityLevel.SUBTLE,
+                        confidence=ConfidenceLevel.MEDIUM,
+                        evidence=None,
+                    ),
+                ],
+                communication_quality=CommunicationQuality(
+                    politeness=PolitenessAssessment(
+                        level=PolitenessLevel.MODERATE,
+                        note="Matter-of-fact and respectful; directness is not impolite.",
+                    ),
+                    professionalism=ProfessionalismAssessment(
+                        level=ProfessionalismLevel.HIGH,
+                        note="Task-focused, clear, and appropriate for workplace communication.",
+                    ),
+                    assertiveness=AssertivenessAssessment(
+                        level=AssertivenessLevel.ASSERTIVE,
+                        note="Communicates boundaries or timelines clearly without aggression.",
+                    ),
+                    clarity=ClarityAssessment(
+                        level=ClarityLevel.CLEAR,
+                        note="Expectations and constraints are easy to understand.",
+                    ),
+                    conciseness=ConcisenessAssessment(
+                        level=ConcisenessLevel.CONCISE,
+                        note="Gets straight to the point.",
+                    ),
+                ),
+                recipient_perception=RecipientPerception(
+                    likely_interpretation=(
+                        "The recipient will likely view this as efficient, clear, and "
+                        "focused on getting things done."
+                    ),
+                    potential_risks=[
+                        "In high-sensitivity contexts, adding a brief polite opener can soften the directness."
+                    ],
+                    context_sufficiency=ContextSufficiency.SUFFICIENT,
+                    uncertainty_note=None,
+                ),
+                evidence_phrases=[
+                    EvidencePhrase(
+                        phrase=snippet,
+                        signal="directness / clarity",
+                        explanation="States concrete expectations or boundaries concisely.",
+                    )
+                ],
+                improvement_suggestions=[
+                    "Optionally add a brief appreciative phrase if writing to a new stakeholder."
+                ],
+                suggested_alternative=None,
+                model_used=self.model_name,
+                is_mock=self.is_mock,
+                usage=None,
+            )
+
+        if any(
+            kw in lowered
+            for kw in (
+                "thank",
+                "appreciate",
+                "happy to",
+                "glad",
+                "please",
+                "best regards",
+                "looking forward",
+                "great job",
+            )
+        ):
+            snippet = text.strip()[:80]
+            return ToneAnalysisResponse(
+                original_text=text,
+                summary=(
+                    "The message has a warm, professional, and courteous tone that builds "
+                    "rapport while communicating clearly."
+                ),
+                primary_tone=ToneAssessment(
+                    tone=ToneLabel.PROFESSIONAL,
+                    confidence=ConfidenceLevel.HIGH,
+                ),
+                secondary_tones=[
+                    ToneAssessment(tone=ToneLabel.FRIENDLY, confidence=ConfidenceLevel.HIGH),
+                    ToneAssessment(tone=ToneLabel.DIPLOMATIC, confidence=ConfidenceLevel.MEDIUM),
+                ],
+                emotional_signals=[
+                    EmotionalSignalItem(
+                        emotion=EmotionLabel.HAPPINESS,
+                        intensity=IntensityLevel.SUBTLE,
+                        confidence=ConfidenceLevel.MEDIUM,
+                        evidence=snippet,
+                    ),
+                    EmotionalSignalItem(
+                        emotion=EmotionLabel.CONFIDENCE,
+                        intensity=IntensityLevel.SUBTLE,
+                        confidence=ConfidenceLevel.MEDIUM,
+                        evidence=snippet,
+                    ),
+                ],
+                communication_quality=CommunicationQuality(
+                    politeness=PolitenessAssessment(
+                        level=PolitenessLevel.HIGH,
+                        note="Courteous phrasing and appreciative language.",
+                    ),
+                    professionalism=ProfessionalismAssessment(
+                        level=ProfessionalismLevel.HIGH,
+                        note="Well-suited for colleagues, clients, and stakeholders.",
+                    ),
+                    assertiveness=AssertivenessAssessment(
+                        level=AssertivenessLevel.BALANCED,
+                        note="Respectful and collaborative without being passive.",
+                    ),
+                    clarity=ClarityAssessment(
+                        level=ClarityLevel.CLEAR,
+                        note="Message intent is easy to follow.",
+                    ),
+                    conciseness=ConcisenessAssessment(
+                        level=ConcisenessLevel.BALANCED,
+                        note="Appropriate detail without unnecessary length.",
+                    ),
+                ),
+                recipient_perception=RecipientPerception(
+                    likely_interpretation=(
+                        "The recipient is likely to feel respected and perceive the sender "
+                        "as collaborative and approachable."
+                    ),
+                    potential_risks=[],
+                    context_sufficiency=ContextSufficiency.SUFFICIENT,
+                    uncertainty_note=None,
+                ),
+                evidence_phrases=[
+                    EvidencePhrase(
+                        phrase=snippet,
+                        signal="warmth / professionalism",
+                        explanation="Polite expressions reinforce a constructive tone.",
+                    )
+                ],
+                improvement_suggestions=[
+                    "No major changes needed; the tone is well-balanced for professional use."
+                ],
+                suggested_alternative=None,
+                model_used=self.model_name,
+                is_mock=self.is_mock,
+                usage=None,
+            )
+
+        snippet = text.strip()[:80]
+        return ToneAnalysisResponse(
+            original_text=text,
+            summary=(
+                "The message uses a neutral, informational tone with no strong emotional "
+                "markers."
+            ),
+            primary_tone=ToneAssessment(
+                tone=ToneLabel.NEUTRAL,
+                confidence=ConfidenceLevel.MEDIUM,
+            ),
+            secondary_tones=[],
+            emotional_signals=[
+                EmotionalSignalItem(
+                    emotion=EmotionLabel.NEUTRAL,
+                    intensity=IntensityLevel.SUBTLE,
+                    confidence=ConfidenceLevel.MEDIUM,
+                    evidence=snippet,
+                )
+            ],
+            communication_quality=CommunicationQuality(
+                politeness=PolitenessAssessment(
+                    level=PolitenessLevel.MODERATE,
+                    note="Neutral, matter-of-fact wording.",
+                ),
+                professionalism=ProfessionalismAssessment(
+                    level=ProfessionalismLevel.MODERATE,
+                    note="Appropriate for standard informational updates.",
+                ),
+                assertiveness=AssertivenessAssessment(
+                    level=AssertivenessLevel.BALANCED,
+                    note="Neither passive nor forceful.",
+                ),
+                clarity=ClarityAssessment(
+                    level=ClarityLevel.CLEAR,
+                    note="Communicates its point straightforwardly.",
+                ),
+                conciseness=ConcisenessAssessment(
+                    level=ConcisenessLevel.BALANCED,
+                    note="Reasonable length for the content.",
+                ),
+            ),
+            recipient_perception=RecipientPerception(
+                likely_interpretation=(
+                    "The recipient will likely read this as a straightforward, objective "
+                    "statement or update."
+                ),
+                potential_risks=[],
+                context_sufficiency=ContextSufficiency.SUFFICIENT,
+                uncertainty_note=None,
+            ),
+            evidence_phrases=[
+                EvidencePhrase(
+                    phrase=snippet,
+                    signal="neutrality",
+                    explanation="Even, factual phrasing without strong emotional qualifiers.",
+                )
+            ],
+            improvement_suggestions=[
+                "Add a brief greeting or call to action if you want a warmer or more directive close."
+            ],
+            suggested_alternative=None,
             model_used=self.model_name,
             is_mock=self.is_mock,
             usage=None,
