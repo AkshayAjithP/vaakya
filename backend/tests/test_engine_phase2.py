@@ -75,6 +75,14 @@ class FailingGrammarProvider(BaseCorrectionProvider):
     ):
         raise RuntimeError("Simulated provider outage")
 
+    async def analyze_tone(
+        self,
+        text: str,
+        context: str | None,
+        prompt: PromptMessages,
+    ):
+        raise RuntimeError("Simulated provider outage")
+
 
 def test_1_grammar_only_zero_selected_tones():
     res = client.post("/api/v1/correct", json={"text": "she go to work yesterday", "tones": []})

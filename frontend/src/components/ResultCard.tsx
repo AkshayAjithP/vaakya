@@ -1,4 +1,4 @@
-import { Bookmark, Check, Copy } from 'lucide-react';
+import { Activity, Bookmark, Check, Copy } from 'lucide-react';
 
 interface ResultCardProps {
   title: string;
@@ -10,6 +10,7 @@ interface ResultCardProps {
   onCopy: () => void;
   isSaved?: boolean;
   onSave?: () => void;
+  onAnalyzeTone?: () => void;
 }
 
 export function ResultCard({
@@ -22,6 +23,7 @@ export function ResultCard({
   onCopy,
   isSaved = false,
   onSave,
+  onAnalyzeTone,
 }: ResultCardProps) {
   const isGrammar = variant === 'grammar';
 
@@ -50,7 +52,18 @@ export function ResultCard({
           {subtitle && <p className="mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]">{subtitle}</p>}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onAnalyzeTone && text.trim().length > 0 && (
+            <button
+              type="button"
+              onClick={onAnalyzeTone}
+              className="btn-3d-secondary inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 dark:border-[#263248] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]"
+            >
+              <Activity className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+              Analyze Tone
+            </button>
+          )}
+
           {onSave && (
             <button
               type="button"

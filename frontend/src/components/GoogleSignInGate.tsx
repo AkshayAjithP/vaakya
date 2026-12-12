@@ -12,6 +12,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import authWelcomeImg from '../assets/illustrations/auth-welcome.png';
 import { ApiError, getGoogleLoginUrl, submitAccessRequest } from '../services/api';
 import { BrandLogo } from './BrandLogo';
+import { LoginLiquidBackground } from './LoginLiquidBackground';
 import { ThemeToggle } from './ThemeToggle';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -111,8 +112,9 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F9FB] px-4 py-10 dark:bg-[#0B1120]">
-      <div className="surface-3d animate-surface-in w-full max-w-md rounded-3xl border p-7 shadow-xl">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-x-hidden px-4 py-10">
+      <LoginLiquidBackground />
+      <div className="surface-3d animate-surface-in relative z-10 w-full max-w-md rounded-3xl border border-white/75 bg-white/88 p-7 shadow-[0_24px_60px_-15px_rgba(79,70,229,0.16),0_4px_16px_-4px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-[#263248]/90 dark:bg-[#111827]/88 dark:shadow-[0_24px_60px_-15px_rgba(2,6,23,0.75)]">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <BrandLogo />

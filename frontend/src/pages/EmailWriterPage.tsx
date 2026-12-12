@@ -9,10 +9,16 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import writingStudioEmptyImg from '../assets/illustrations/writing-studio-empty.png';
 import { ResponseTimeBadge } from '../components/ResponseTimeBadge';
+import { VoiceInputButton } from '../components/VoiceInputButton';
+import { VoiceStatusBanner } from '../components/VoiceStatusBanner';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import {
+  SPEECH_LANGUAGE_CODES,
+  useSpeechRecognition,
+} from '../hooks/useSpeechRecognition';
 import { ApiError, generateEmail } from '../services/api';
 import type { EmailGenerateResponse, EmailTone } from '../types/writing';
 import { measureAsync } from '../utils/timing';
@@ -45,6 +51,33 @@ export function EmailWriterPage() {
   const [editedBody, setEditedBody] = useState('');
 
   const { copiedKey, copyText } = useCopyToClipboard();
+
+  const topicSpeech = useSpeechRecognition({
+    value: topic,
+    onTextChange: (next) => {
+      setTopic(next);
+      if (validationError && next.trim()) setValidationError(null);
+    },
+    lang: SPEECH_LANGUAGE_CODES.english,
+    maxLength: MAX_TOPIC_CHARS,
+  });
+
+  const pointsSpeech = useSpeechRecognition({
+    value: keyPoints,
+    onTextChange: (next) => {
+      setKeyPoints(next);
+      if (validationError && next.trim()) setValidationError(null);
+    },
+    lang: SPEECH_LANGUAGE_CODES.english,
+    maxLength: MAX_POINTS_CHARS,
+  });
+
+  useEffect(() => {
+    if (isLoading) {
+      if (topicSpeech.isListening) topicSpeech.stop();
+      if (pointsSpeech.isListening) pointsSpeech.stop();
+    }
+  }, [isLoading, topicSpeech, pointsSpeech]);
 
   const handleLoadExample = () => {
     setTopic('Requesting leave for two days');
@@ -140,7 +173,11 @@ export function EmailWriterPage() {
             )}
             <button
               type="button"
-              onClick={handleClear}
+              onClick={() => {
+                if (topicSpeech.isListening) topicSpeech.stop();
+                if (pointsSpeech.isListening) pointsSpeech.stop();
+                handleClear();
+              }}
               disabled={isLoading || (!topic && !keyPoints)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#263248] dark:text-[#94A3B8] dark:hover:bg-[#1C263B] dark:hover:text-[#F1F5F9]"
             >
@@ -158,32 +195,60 @@ export function EmailWriterPage() {
             >
               Email topic / subject
             </label>
-            <input
-              id="email-topic-input"
-              type="text"
-              value={topic}
-              maxLength={MAX_TOPIC_CHARS}
-              disabled={isLoading}
-              onChange={(e) => {
-                setTopic(e.target.value);
-                if (validationError && e.target.value.trim()) setValidationError(null);
-              }}
-              placeholder="e.g., Requesting leave for two days"
-              className="inset-3d mt-1.5 w-full rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:bg-[#0D1526]"
+            <div className="mt-1.5 flex items-center gap-2">
+              <input
+                id="email-topic-input"
+                type="text"
+                value={topic}
+                maxLength={MAX_TOPIC_CHARS}
+                disabled={isLoading}
+                onChange={(e) => {
+                  setTopic(e.target.value);
+                  if (validationError && e.target.value.trim()) setValidationError(null);
+                }}
+                placeholder="e.g., Requesting leave for two days"
+                className="inset-3d flex-1 rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:bg-[#0D1526]"
+              />
+              <VoiceInputButton
+                status={topicSpeech.status}
+                isSupported={topicSpeech.isSupported}
+                disabled={isLoading}
+                compact
+                fieldLabel="email topic"
+                onStart={topicSpeech.start}
+                onStop={topicSpeech.stop}
+                className="shrink-0 py-2.5 px-2.5"
+              />
+            </div>
+            <VoiceStatusBanner
+              status={topicSpeech.status}
+              errorCode={topicSpeech.errorCode}
+              interimTranscript={topicSpeech.interimTranscript}
+              onDismiss={topicSpeech.resetStatus}
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="email-points-input"
                 className="block text-xs font-medium text-slate-700 dark:text-slate-300"
               >
                 Key points
               </label>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                {keyPoints.length.toLocaleString()} / {MAX_POINTS_CHARS.toLocaleString()}
-              </span>
+              <div className="flex items-center gap-2.5">
+                <VoiceInputButton
+                  status={pointsSpeech.status}
+                  isSupported={pointsSpeech.isSupported}
+                  disabled={isLoading}
+                  fieldLabel="key points"
+                  onStart={pointsSpeech.start}
+                  onStop={pointsSpeech.stop}
+                />
+                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                  {keyPoints.length.toLocaleString()} / {MAX_POINTS_CHARS.toLocaleString()}
+                </span>
+              </div>
             </div>
             <textarea
               id="email-points-input"
@@ -199,6 +264,12 @@ export function EmailWriterPage() {
                 '- Not feeling well\n- Need rest\n- Request leave tomorrow and Friday\n- Will complete pending work after returning'
               }
               className="inset-3d mt-1.5 w-full resize-y rounded-xl border border-slate-200/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:bg-[#0D1526]"
+            />
+            <VoiceStatusBanner
+              status={pointsSpeech.status}
+              errorCode={pointsSpeech.errorCode}
+              interimTranscript={pointsSpeech.interimTranscript}
+              onDismiss={pointsSpeech.resetStatus}
             />
           </div>
 

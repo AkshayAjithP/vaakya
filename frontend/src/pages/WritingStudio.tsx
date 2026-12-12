@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleSignInGate } from '../components/GoogleSignInGate';
 import { Header } from '../components/Header';
 import { ModeSelector } from '../components/ModeSelector';
@@ -15,6 +15,7 @@ import { HistoryPage } from './HistoryPage';
 import { PreferencesPage } from './PreferencesPage';
 import { SavedPage } from './SavedPage';
 import { SmartReplyPage } from './SmartReplyPage';
+import { ToneAnalyzerPage } from './ToneAnalyzerPage';
 import { TranslatePage } from './TranslatePage';
 import {
   ApiError,
@@ -86,6 +87,19 @@ export function WritingStudio() {
   const [modelSavedNotice, setModelSavedNotice] = useState(false);
   const [modelError, setModelError] = useState<string | null>(null);
   const [userPrefs, setUserPrefs] = useState<UserPreferences | null>(null);
+  const [pendingToneText, setPendingToneText] = useState<string | null>(null);
+
+  const handleAnalyzeToneFromResult = (generatedText: string) => {
+    if (!generatedText.trim()) {
+      return;
+    }
+    setPendingToneText(generatedText);
+    setActivePage('tone-analyzer');
+  };
+
+  const handleInitialToneTextConsumed = useCallback(() => {
+    setPendingToneText(null);
+  }, []);
 
   const applyPreferences = (prefs: UserPreferences) => {
     setUserPrefs(prefs);
@@ -381,7 +395,10 @@ export function WritingStudio() {
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         activePage={activePage}
-        onNavigate={setActivePage}
+        onNavigate={(page) => {
+          setPendingToneText(null);
+          setActivePage(page);
+        }}
         onSelectSample={(sample) => {
           setInputText(sample);
           setValidationError(null);
@@ -465,6 +482,7 @@ export function WritingStudio() {
                 onToggleExplanation={() => setIsExplanationOpen((prev) => !prev)}
                 savedKeys={savedKeys}
                 onSaveResult={(key, payload) => void handleSaveResult(key, payload)}
+                onAnalyzeTone={handleAnalyzeToneFromResult}
               />
             </>
           )}
@@ -472,6 +490,17 @@ export function WritingStudio() {
           {activePage === 'email' && <EmailWriterPage />}
 
           {activePage === 'smart-reply' && <SmartReplyPage />}
+
+          {activePage === 'tone-analyzer' && (
+            <ToneAnalyzerPage
+              initialText={pendingToneText}
+              onInitialTextConsumed={handleInitialToneTextConsumed}
+              onProceedToRewrite={(text) => {
+                setInputText(text);
+                setActivePage('studio');
+              }}
+            />
+          )}
 
           {activePage === 'translate' && <TranslatePage />}
 

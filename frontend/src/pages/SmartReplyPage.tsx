@@ -15,10 +15,16 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import writingStudioEmptyImg from '../assets/illustrations/writing-studio-empty.png';
 import { ResponseTimeBadge } from '../components/ResponseTimeBadge';
+import { VoiceInputButton } from '../components/VoiceInputButton';
+import { VoiceStatusBanner } from '../components/VoiceStatusBanner';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import {
+  SPEECH_LANGUAGE_CODES,
+  useSpeechRecognition,
+} from '../hooks/useSpeechRecognition';
 import { ApiError, generateSmartReply } from '../services/api';
 import type { ReplyTone, SmartReplyResponse } from '../types/writing';
 import { measureAsync } from '../utils/timing';
@@ -58,6 +64,44 @@ export function SmartReplyPage() {
   const [editedReply, setEditedReply] = useState('');
 
   const { copiedKey, copyText } = useCopyToClipboard();
+
+  const incomingSpeech = useSpeechRecognition({
+    value: incomingMessage,
+    onTextChange: (next) => {
+      setIncomingMessage(next);
+      setValidationError(null);
+    },
+    lang: SPEECH_LANGUAGE_CODES.english,
+    maxLength: MAX_INCOMING_CHARS,
+  });
+
+  const pointSpeech = useSpeechRecognition({
+    value: pointDraft,
+    onTextChange: (next) => {
+      setPointDraft(next);
+      setValidationError(null);
+    },
+    lang: SPEECH_LANGUAGE_CODES.english,
+    maxLength: MAX_POINT_CHARS,
+  });
+
+  const intentionSpeech = useSpeechRecognition({
+    value: intendedReply,
+    onTextChange: (next) => {
+      setIntendedReply(next);
+      setValidationError(null);
+    },
+    lang: SPEECH_LANGUAGE_CODES.english,
+    maxLength: MAX_INTENTION_CHARS,
+  });
+
+  useEffect(() => {
+    if (isLoading) {
+      if (incomingSpeech.isListening) incomingSpeech.stop();
+      if (pointSpeech.isListening) pointSpeech.stop();
+      if (intentionSpeech.isListening) intentionSpeech.stop();
+    }
+  }, [isLoading, incomingSpeech, pointSpeech, intentionSpeech]);
 
   const handleLoadExample = () => {
     setIncomingMessage(
@@ -198,7 +242,15 @@ export function SmartReplyPage() {
             <MessageSquareText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <span>Incoming Message</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <VoiceInputButton
+              status={incomingSpeech.status}
+              isSupported={incomingSpeech.isSupported}
+              disabled={isLoading}
+              fieldLabel="incoming message"
+              onStart={incomingSpeech.start}
+              onStop={incomingSpeech.stop}
+            />
             {!incomingMessage && (
               <button
                 type="button"
@@ -212,7 +264,12 @@ export function SmartReplyPage() {
             {(incomingMessage || intendedReply || keyPoints.length > 0) && (
               <button
                 type="button"
-                onClick={handleClearAll}
+                onClick={() => {
+                  if (incomingSpeech.isListening) incomingSpeech.stop();
+                  if (pointSpeech.isListening) pointSpeech.stop();
+                  if (intentionSpeech.isListening) intentionSpeech.stop();
+                  handleClearAll();
+                }}
                 disabled={isLoading}
                 className="btn-3d-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 disabled:opacity-50 dark:text-[#94A3B8]"
               >
@@ -236,6 +293,12 @@ export function SmartReplyPage() {
             disabled={isLoading}
             placeholder="Paste the email, Slack, Teams, or WhatsApp message you received..."
             className="inset-3d w-full resize-y rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20"
+          />
+          <VoiceStatusBanner
+            status={incomingSpeech.status}
+            errorCode={incomingSpeech.errorCode}
+            interimTranscript={incomingSpeech.interimTranscript}
+            onDismiss={incomingSpeech.resetStatus}
           />
           <div className="mt-1.5 flex justify-end text-xs text-slate-400 dark:text-slate-500">
             {incomingMessage.length.toLocaleString()} /{' '}
@@ -272,16 +335,38 @@ export function SmartReplyPage() {
             placeholder="Add a point (e.g., Development completed, Expected completion Monday...)"
             className="inset-3d flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20"
           />
-          <button
-            type="button"
-            onClick={handleAddPoint}
-            disabled={isLoading || !pointDraft.trim()}
-            className="btn-3d-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Point
-          </button>
+          <div className="flex items-center gap-2">
+            <VoiceInputButton
+              status={pointSpeech.status}
+              isSupported={pointSpeech.isSupported}
+              disabled={isLoading}
+              compact
+              fieldLabel="key point"
+              onStart={pointSpeech.start}
+              onStop={pointSpeech.stop}
+              className="py-2 px-2.5"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (pointSpeech.isListening) pointSpeech.stop();
+                handleAddPoint();
+              }}
+              disabled={isLoading || !pointDraft.trim()}
+              className="btn-3d-secondary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial dark:text-slate-200"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Point
+            </button>
+          </div>
         </div>
+
+        <VoiceStatusBanner
+          status={pointSpeech.status}
+          errorCode={pointSpeech.errorCode}
+          interimTranscript={pointSpeech.interimTranscript}
+          onDismiss={pointSpeech.resetStatus}
+        />
 
         {keyPoints.length > 0 && (
           <ol className="mt-3 space-y-2" aria-label="Key points list">
@@ -333,15 +418,25 @@ export function SmartReplyPage() {
 
       <section className="surface-3d rounded-2xl border p-5 space-y-4">
         <div>
-          <label
-            htmlFor="intended-reply"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]"
-          >
-            Your Intended Reply{' '}
-            <span className="font-normal normal-case text-slate-400 dark:text-slate-500">
-              (Optional if key points are added)
-            </span>
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="intended-reply"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]"
+            >
+              Your Intended Reply{' '}
+              <span className="font-normal normal-case text-slate-400 dark:text-slate-500">
+                (Optional if key points are added)
+              </span>
+            </label>
+            <VoiceInputButton
+              status={intentionSpeech.status}
+              isSupported={intentionSpeech.isSupported}
+              disabled={isLoading}
+              fieldLabel="intended reply"
+              onStart={intentionSpeech.start}
+              onStop={intentionSpeech.stop}
+            />
+          </div>
           <textarea
             id="intended-reply"
             value={intendedReply}
@@ -354,6 +449,12 @@ export function SmartReplyPage() {
             disabled={isLoading}
             placeholder="Describe your overall response or rough notes (e.g., Agree with proposal, ask for meeting tomorrow afternoon)..."
             className="inset-3d mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20"
+          />
+          <VoiceStatusBanner
+            status={intentionSpeech.status}
+            errorCode={intentionSpeech.errorCode}
+            interimTranscript={intentionSpeech.interimTranscript}
+            onDismiss={intentionSpeech.resetStatus}
           />
         </div>
 

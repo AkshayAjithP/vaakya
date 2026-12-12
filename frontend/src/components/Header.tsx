@@ -32,6 +32,10 @@ const PAGE_TITLES: Record<AppPage, { title: string; subtitle: string }> = {
     title: 'Smart Reply Generator',
     subtitle: 'Generate context-aware replies from incoming messages, key points, and your intention',
   },
+  'tone-analyzer': {
+    title: 'Tone & Emotion Analyzer',
+    subtitle: 'Understand how your message sounds before you send it.',
+  },
   translate: {
     title: 'AI Translator',
     subtitle: 'Translate across English, Malayalam, Hindi, Marathi, and Manglish',

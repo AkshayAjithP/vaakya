@@ -30,6 +30,7 @@ interface ResultsSectionProps {
   onToggleExplanation: () => void;
   savedKeys?: Record<string, boolean>;
   onSaveResult?: (key: string, payload: SavedResultCreate) => void;
+  onAnalyzeTone?: (text: string) => void;
 }
 
 const OPERATION_LABELS: Record<TransformationOperation, string> = {
@@ -74,6 +75,7 @@ export function ResultsSection({
   onToggleExplanation,
   savedKeys = {},
   onSaveResult,
+  onAnalyzeTone,
 }: ResultsSectionProps) {
   const { copiedKey, copyText } = useCopyToClipboard();
 
@@ -177,6 +179,11 @@ export function ResultsSection({
           isCopied={copiedKey === 'grammar_only'}
           onCopy={() => void copyText('grammar_only', result.grammar_only)}
           isSaved={Boolean(savedKeys['grammar_only'])}
+          onAnalyzeTone={
+            onAnalyzeTone && result.grammar_only.trim()
+              ? () => onAnalyzeTone(result.grammar_only)
+              : undefined
+          }
           onSave={
             onSaveResult
               ? () =>
@@ -213,6 +220,11 @@ export function ResultsSection({
                 isCopied={copiedKey === item.tone}
                 onCopy={() => void copyText(item.tone, item.corrected_text)}
                 isSaved={Boolean(savedKeys[`tone-${item.tone}`])}
+                onAnalyzeTone={
+                  onAnalyzeTone && item.corrected_text.trim()
+                    ? () => onAnalyzeTone(item.corrected_text)
+                    : undefined
+                }
                 onSave={
                   onSaveResult
                     ? () =>
@@ -284,6 +296,11 @@ export function ResultsSection({
               isCopied={copiedKey === copyId}
               onCopy={() => void copyText(copyId, item.text)}
               isSaved={Boolean(savedKeys[copyId])}
+              onAnalyzeTone={
+                onAnalyzeTone && item.text.trim()
+                  ? () => onAnalyzeTone(item.text)
+                  : undefined
+              }
               onSave={
                 onSaveResult
                   ? () =>

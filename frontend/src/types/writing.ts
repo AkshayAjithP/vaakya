@@ -105,6 +105,7 @@ export type AppPage =
   | 'studio'
   | 'email'
   | 'smart-reply'
+  | 'tone-analyzer'
   | 'translate'
   | 'history'
   | 'saved'
@@ -397,4 +398,95 @@ export interface AccessRequestListResponse {
 
 export interface AccessRequestSubmitResponse {
   message: string;
+}
+
+export type ToneAnalysisLabel =
+  | 'professional'
+  | 'formal'
+  | 'casual'
+  | 'friendly'
+  | 'diplomatic'
+  | 'assertive'
+  | 'persuasive'
+  | 'direct'
+  | 'sarcastic'
+  | 'neutral';
+
+export type EmotionAnalysisLabel =
+  | 'frustration'
+  | 'happiness'
+  | 'sadness'
+  | 'disappointment'
+  | 'excitement'
+  | 'concern'
+  | 'anger'
+  | 'confidence'
+  | 'neutral';
+
+export type AnalysisConfidenceLevel = 'low' | 'medium' | 'high';
+export type EmotionIntensityLevel = 'subtle' | 'moderate' | 'strong';
+export type ContextSufficiency = 'sufficient' | 'limited';
+export type PolitenessLevel = 'low' | 'moderate' | 'high';
+export type ProfessionalismLevel = 'low' | 'moderate' | 'high';
+export type AssertivenessLevel = 'passive' | 'balanced' | 'assertive' | 'aggressive';
+export type ClarityLevel = 'unclear' | 'moderate' | 'clear';
+export type ConcisenessLevel = 'verbose' | 'balanced' | 'concise';
+
+export interface ToneAssessment {
+  tone: ToneAnalysisLabel;
+  confidence: AnalysisConfidenceLevel;
+}
+
+export interface EmotionalSignalItem {
+  emotion: EmotionAnalysisLabel;
+  intensity: EmotionIntensityLevel;
+  confidence: AnalysisConfidenceLevel;
+  evidence?: string | null;
+}
+
+export interface QualityMetricAssessment<TLevel extends string> {
+  level: TLevel;
+  note: string;
+}
+
+export interface CommunicationQuality {
+  politeness: QualityMetricAssessment<PolitenessLevel>;
+  professionalism: QualityMetricAssessment<ProfessionalismLevel>;
+  assertiveness: QualityMetricAssessment<AssertivenessLevel>;
+  clarity: QualityMetricAssessment<ClarityLevel>;
+  conciseness: QualityMetricAssessment<ConcisenessLevel>;
+}
+
+export interface RecipientPerception {
+  likely_interpretation: string;
+  potential_risks: string[];
+  context_sufficiency: ContextSufficiency;
+  uncertainty_note?: string | null;
+}
+
+export interface EvidencePhrase {
+  phrase: string;
+  signal: string;
+  explanation: string;
+}
+
+export interface ToneAnalysisRequest {
+  text: string;
+  context?: string | null;
+}
+
+export interface ToneAnalysisResponse {
+  original_text: string;
+  summary: string;
+  primary_tone: ToneAssessment;
+  secondary_tones: ToneAssessment[];
+  emotional_signals: EmotionalSignalItem[];
+  communication_quality: CommunicationQuality;
+  recipient_perception: RecipientPerception;
+  evidence_phrases: EvidencePhrase[];
+  improvement_suggestions: string[];
+  suggested_alternative?: string | null;
+  model_used: string;
+  is_mock: boolean;
+  usage?: UsageMetadata | null;
 }

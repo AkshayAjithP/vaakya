@@ -1,4 +1,5 @@
 import {
+  Activity,
   Bookmark,
   BookOpen,
   Clock,
@@ -32,6 +33,7 @@ const NAV_ITEMS: { id: AppPage; label: string; icon: typeof PenLine }[] = [
   { id: 'studio', label: 'Writing Studio', icon: PenLine },
   { id: 'email', label: 'Email Writer', icon: Mail },
   { id: 'smart-reply', label: 'Smart Reply', icon: Reply },
+  { id: 'tone-analyzer', label: 'Tone Analyzer', icon: Activity },
   { id: 'translate', label: 'Translate', icon: Languages },
   { id: 'history', label: 'History', icon: Clock },
   { id: 'saved', label: 'Saved Results', icon: Bookmark },

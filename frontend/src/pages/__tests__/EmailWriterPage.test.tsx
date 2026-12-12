@@ -1,12 +1,46 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SpeechRecognitionInstanceLike } from '../../hooks/useSpeechRecognition';
 import * as api from '../../services/api';
 import { EmailWriterPage } from '../EmailWriterPage';
 
+class MockSpeechRecognition implements SpeechRecognitionInstanceLike {
+  static instances: MockSpeechRecognition[] = [];
+  lang = '';
+  continuous = false;
+  interimResults = false;
+  onstart: (() => void) | null = null;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; length: number; [i: number]: { transcript: string } }> }) => void) | null = null;
+  onerror: ((event: { error: string }) => void) | null = null;
+  onend: (() => void) | null = null;
+  start = vi.fn(() => {
+    this.onstart?.();
+  });
+  stop = vi.fn(() => {
+    this.onend?.();
+  });
+  abort = vi.fn();
+
+  constructor() {
+    MockSpeechRecognition.instances.push(this);
+  }
+}
+
 describe('EmailWriterPage', () => {
+  const originalSpeech = (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+  const originalWebkit = (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
+
   beforeEach(() => {
     vi.restoreAllMocks();
+    MockSpeechRecognition.instances = [];
+    (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition = MockSpeechRecognition;
+    (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = undefined;
+  });
+
+  afterEach(() => {
+    (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition = originalSpeech;
+    (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = originalWebkit;
   });
 
   it('validates empty inputs, generates email, supports editing, copying, and regeneration', async () => {
@@ -65,5 +99,72 @@ describe('EmailWriterPage', () => {
     expect(generateSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ tone: 'polite' }),
     );
+  });
+
+  it('supports independent voice input for topic and key points with character limits and no auto-submit', async () => {
+    const user = userEvent.setup();
+    const generateSpy = vi.spyOn(api, 'generateEmail');
+
+    render(<EmailWriterPage />);
+
+    const topicInput = screen.getByRole('textbox', { name: /Email topic \/ subject/i });
+    const pointsInput = screen.getByRole('textbox', { name: /Key points/i });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Start voice input for email topic' }),
+    );
+    const topicRec = MockSpeechRecognition.instances[0];
+    expect(topicRec.lang).toBe('en-IN');
+
+    act(() => {
+      topicRec.onresult?.({
+        resultIndex: 0,
+        results: {
+          length: 1,
+          0: { isFinal: true, length: 1, 0: { transcript: 'Leave request' } },
+        },
+      });
+    });
+    expect(topicInput).toHaveValue('Leave request');
+    expect(pointsInput).toHaveValue('');
+
+    // Switching to Key Points mic stops Topic mic and dictates independently
+    await user.click(
+      screen.getByRole('button', { name: 'Start voice input for key points' }),
+    );
+    expect(topicRec.abort).toHaveBeenCalled();
+    const pointsRec = MockSpeechRecognition.instances[1];
+    act(() => {
+      pointsRec.onresult?.({
+        resultIndex: 0,
+        results: {
+          length: 1,
+          0: { isFinal: true, length: 1, 0: { transcript: 'Need rest tomorrow' } },
+        },
+      });
+    });
+    expect(pointsInput).toHaveValue('Need rest tomorrow');
+    expect(topicInput).toHaveValue('Leave request');
+
+    // Enforce 300-char topic limit
+    await user.click(
+      screen.getByRole('button', { name: 'Stop voice input for key points' }),
+    );
+    fireEvent.change(topicInput, { target: { value: 't'.repeat(298) } });
+    await user.click(
+      screen.getByRole('button', { name: 'Start voice input for email topic' }),
+    );
+    const topicRec2 = MockSpeechRecognition.instances[2];
+    act(() => {
+      topicRec2.onresult?.({
+        resultIndex: 0,
+        results: {
+          length: 1,
+          0: { isFinal: true, length: 1, 0: { transcript: '12345' } },
+        },
+      });
+    });
+    expect((topicInput as HTMLInputElement).value.length).toBe(300);
+    expect(generateSpy).not.toHaveBeenCalled();
   });
 });

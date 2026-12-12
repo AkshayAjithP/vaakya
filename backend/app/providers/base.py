@@ -5,6 +5,7 @@ from app.schemas.correction import ToneOption, ToneRewriteResult, UsageMetadata
 from app.schemas.email import EmailTone
 from app.schemas.explanations import ExplanationItem
 from app.schemas.smart_reply import ReplyTone
+from app.schemas.tone_analysis import ToneAnalysisResponse
 from app.schemas.transformations import TransformationItem, TransformationOperation
 from app.schemas.translation import TargetLanguage
 
@@ -192,3 +193,12 @@ class BaseCorrectionProvider(ABC):
         prompt: PromptMessages,
     ) -> ProviderSmartReplyResult:
         """Generate a contextual reply from incoming message, intention, and key points."""
+
+    @abstractmethod
+    async def analyze_tone(
+        self,
+        text: str,
+        context: str | None,
+        prompt: PromptMessages,
+    ) -> ToneAnalysisResponse:
+        """Analyze tone, emotional signals, quality, and recipient perception."""

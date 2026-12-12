@@ -8,10 +8,16 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import writingStudioEmptyImg from '../assets/illustrations/writing-studio-empty.png';
 import { ResponseTimeBadge } from '../components/ResponseTimeBadge';
+import { VoiceInputButton } from '../components/VoiceInputButton';
+import { VoiceStatusBanner } from '../components/VoiceStatusBanner';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import {
+  SPEECH_LANGUAGE_CODES,
+  useSpeechRecognition,
+} from '../hooks/useSpeechRecognition';
 import { ApiError, translateText } from '../services/api';
 import type { TargetLanguage, TranslationResponse } from '../types/writing';
 import { measureAsync } from '../utils/timing';
@@ -28,10 +34,19 @@ const TARGET_LANGUAGES: {
   { id: 'manglish', label: 'Manglish', nativeLabel: 'Romanized Malayalam' },
 ];
 
+const SPEECH_LANGUAGES: { code: string; label: string }[] = [
+  { code: SPEECH_LANGUAGE_CODES.english, label: 'English (India)' },
+  { code: 'en-US', label: 'English (US)' },
+  { code: SPEECH_LANGUAGE_CODES.malayalam, label: 'Malayalam' },
+  { code: SPEECH_LANGUAGE_CODES.hindi, label: 'Hindi' },
+  { code: SPEECH_LANGUAGE_CODES.marathi, label: 'Marathi' },
+];
+
 const MAX_TRANSLATE_CHARS = 5000;
 
 export function TranslatePage() {
   const [inputText, setInputText] = useState('');
+  const [speechLang, setSpeechLang] = useState<string>(SPEECH_LANGUAGE_CODES.english);
   const [targetLanguage, setTargetLanguage] = useState<TargetLanguage>('manglish');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -45,6 +60,24 @@ export function TranslatePage() {
   const [editedTranslation, setEditedTranslation] = useState('');
 
   const { copiedKey, copyText } = useCopyToClipboard();
+
+  const speech = useSpeechRecognition({
+    value: inputText,
+    onTextChange: (next) => {
+      setInputText(next);
+      if (validationError && next.trim()) {
+        setValidationError(null);
+      }
+    },
+    lang: speechLang,
+    maxLength: MAX_TRANSLATE_CHARS,
+  });
+
+  useEffect(() => {
+    if (isLoading && speech.isListening) {
+      speech.stop();
+    }
+  }, [isLoading, speech]);
 
   const handleLoadExample = () => {
     setInputText('ഞാൻ ഇന്ന് ഓഫീസിൽ വരില്ല. എനിക്ക് സുഖമില്ല.');
@@ -116,7 +149,32 @@ export function TranslatePage() {
             <span>Source Text (Auto-detected)</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="translate-speech-lang" className="sr-only">
+              Speech recognition language
+            </label>
+            <select
+              id="translate-speech-lang"
+              aria-label="Speech Language"
+              value={speechLang}
+              disabled={isLoading || speech.isListening}
+              onChange={(e) => setSpeechLang(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 focus:border-indigo-500 focus:outline-none disabled:opacity-50 dark:border-[#263248] dark:bg-[#0D1526] dark:text-slate-300"
+            >
+              {SPEECH_LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  Speech: {item.label}
+                </option>
+              ))}
+            </select>
+            <VoiceInputButton
+              status={speech.status}
+              isSupported={speech.isSupported}
+              disabled={isLoading}
+              fieldLabel="source text"
+              onStart={speech.start}
+              onStop={speech.stop}
+            />
             {!inputText && (
               <button
                 type="button"
@@ -129,7 +187,10 @@ export function TranslatePage() {
             )}
             <button
               type="button"
-              onClick={handleClearInput}
+              onClick={() => {
+                if (speech.isListening) speech.stop();
+                handleClearInput();
+              }}
               disabled={isLoading || inputText.length === 0}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#263248] dark:text-[#94A3B8] dark:hover:bg-[#1C263B] dark:hover:text-[#F1F5F9]"
             >
@@ -160,6 +221,13 @@ export function TranslatePage() {
               className="w-full resize-y border-0 bg-transparent text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60 dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
             />
           </div>
+
+          <VoiceStatusBanner
+            status={speech.status}
+            errorCode={speech.errorCode}
+            interimTranscript={speech.interimTranscript}
+            onDismiss={speech.resetStatus}
+          />
 
           {validationError && (
             <div
