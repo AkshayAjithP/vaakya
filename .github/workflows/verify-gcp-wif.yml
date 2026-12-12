@@ -1,0 +1,42 @@
+name: Verify GCP Workload Identity Federation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify-wif:
+    name: Verify WIF Authentication Only
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1075647415198/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: akshara-spudatha-deployer@akshara-spudatha-prod.iam.gserviceaccount.com
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Verify active GCP identity and project (read-only)
+        run: |
+          gcloud auth list
+          ACTIVE_ACCOUNT="$(gcloud auth list --filter=status:ACTIVE --format='value(account)')"
+          echo "Active account: ${ACTIVE_ACCOUNT}"
+          if [ "${ACTIVE_ACCOUNT}" != "akshara-spudatha-deployer@akshara-spudatha-prod.iam.gserviceaccount.com" ]; then
+            echo "Unexpected active account: ${ACTIVE_ACCOUNT}" >&2
+            exit 1
+          fi
+          gcloud config set project akshara-spudatha-prod --quiet
+          gcloud config get-value project
+          PROJECT_ID="$(gcloud projects describe akshara-spudatha-prod --format='value(projectId)')"
+          echo "Verified projectId: ${PROJECT_ID}"
+          if [ "${PROJECT_ID}" != "akshara-spudatha-prod" ]; then
+            echo "Unexpected projectId: ${PROJECT_ID}" >&2
+            exit 1
+          fi
