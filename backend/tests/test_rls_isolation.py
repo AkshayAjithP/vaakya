@@ -21,6 +21,7 @@ from app.db.models import (
 from app.db.session import get_db, set_rls_user_context
 from app.main import app
 from app.services.auth_service import authenticate_google_user
+from app.services.persistence_service import cleanup_expired_records
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
@@ -35,6 +36,25 @@ PROTECTED_TABLES = (
     "ai_usage_records",
     "user_preferences",
 )
+
+
+def _apply_least_privilege_grants(conn) -> None:
+    conn.execute(text(f"GRANT USAGE ON SCHEMA public TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"REVOKE CREATE ON SCHEMA public FROM {RLS_TEST_ROLE}"))
+    conn.execute(text(f"REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, UPDATE ON TABLE users TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE user_sessions TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE approved_users TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT ON TABLE auth_audit_logs TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE ai_models TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, UPDATE ON TABLE access_requests TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE rate_limit_buckets TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, DELETE ON TABLE correction_histories TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, DELETE ON TABLE transformation_histories TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, DELETE ON TABLE saved_results TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT ON TABLE ai_usage_records TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"GRANT SELECT, INSERT, UPDATE ON TABLE user_preferences TO {RLS_TEST_ROLE}"))
+    conn.execute(text(f"REVOKE ALL PRIVILEGES ON TABLE alembic_version FROM {RLS_TEST_ROLE}"))
 
 
 @pytest.fixture(scope="module")
@@ -65,26 +85,17 @@ def pg_rls_env():
             conn.execute(
                 text(
                     f"CREATE ROLE {RLS_TEST_ROLE} LOGIN PASSWORD '{RLS_TEST_PASS}' "
-                    "NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"
+                    "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS"
                 )
             )
         else:
             conn.execute(
                 text(
                     f"ALTER ROLE {RLS_TEST_ROLE} WITH LOGIN PASSWORD '{RLS_TEST_PASS}' "
-                    "NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"
+                    "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS"
                 )
             )
-        conn.execute(text(f"GRANT USAGE ON SCHEMA public TO {RLS_TEST_ROLE}"))
-        conn.execute(
-            text(
-                "GRANT SELECT, INSERT, UPDATE, DELETE ON "
-                "users, user_sessions, user_preferences, correction_histories, "
-                "transformation_histories, saved_results, ai_usage_records, "
-                "rate_limit_buckets, approved_users, auth_audit_logs, ai_models "
-                f"TO {RLS_TEST_ROLE}"
-            )
-        )
+        _apply_least_privilege_grants(conn)
 
     rls_url = make_url(TEST_DATABASE_URL).set(
         username=RLS_TEST_ROLE,
@@ -212,6 +223,8 @@ def test_rls_migration_upgrade_downgrade_and_flags(pg_rls_env):
         assert all((not enabled) and (not forced) for enabled, forced in flags_down.values())
 
         command.upgrade(alembic_cfg, "head")
+        with owner_engine.begin() as conn:
+            _apply_least_privilege_grants(conn)
         flags_reup = _rls_flags()
         assert all(enabled and forced for enabled, forced in flags_reup.values())
     finally:
@@ -297,14 +310,41 @@ def test_rls_enforces_user_isolation_under_restricted_role(pg_rls_env):
             )
         db.rollback()
 
-        # Cannot DELETE User B's saved result
+        # Cannot DELETE User B's saved result, correction history, or transformation history
         set_rls_user_context(db, user_a.id)
-        del_other = db.execute(
-            text("DELETE FROM saved_results WHERE user_id = :uid"),
-            {"uid": str(user_b.id)},
-        )
-        assert del_other.rowcount == 0
+        for tbl in ("saved_results", "correction_histories", "transformation_histories"):
+            del_other = db.execute(
+                text(f"DELETE FROM {tbl} WHERE user_id = :uid"),
+                {"uid": str(user_b.id)},
+            )
+            assert del_other.rowcount == 0
         db.rollback()
+
+        # Cannot INSERT AI usage record spoofed as User B
+        set_rls_user_context(db, user_a.id)
+        with pytest.raises(ProgrammingError):
+            db.add(
+                AIUsageRecord(
+                    user_id=user_b.id,
+                    operation="grammar_correction",
+                    model_used="meta/muse-ember-1.1:free",
+                    is_mock=True,
+                    total_tokens=99,
+                )
+            )
+            db.flush()
+        db.rollback()
+
+        # Least-privilege table/DDL restrictions are enforced
+        for forbidden_sql in (
+            "SELECT * FROM alembic_version",
+            "DELETE FROM users WHERE id = '00000000-0000-0000-0000-000000000000'",
+            "DELETE FROM auth_audit_logs",
+            "CREATE TABLE rogue_table (id int)",
+        ):
+            with pytest.raises(ProgrammingError):
+                db.execute(text(forbidden_sql))
+            db.rollback()
 
 
 def test_rls_admin_cannot_read_other_users_private_data_and_pool_reuse_is_safe(
@@ -383,6 +423,105 @@ def test_rls_admin_cannot_read_other_users_private_data_and_pool_reuse_is_safe(
 
         with TestClient(app) as client:
             assert client.get("/api/v1/health").status_code == 200
+
+            # Public access request + admin approval work under least-privilege role
+            req_resp = client.post(
+                "/api/v1/access-requests",
+                json={"email": "rls.requested@example.com"},
+            )
+            assert req_resp.status_code == 202
+
+            client.cookies.set("akshara_session", admin_tok)
+            list_resp = client.get("/api/v1/admin/access-requests?status=pending")
+            assert list_resp.status_code == 200
+            pending_items = list_resp.json()["items"]
+            req_id = next(i["id"] for i in pending_items if i["email"] == "rls.requested@example.com")
+            approve_resp = client.post(f"/api/v1/admin/access-requests/{req_id}/approve")
+            assert approve_resp.status_code == 200
+
+            # Preferences, usage, and saved endpoints work for authenticated user
+            client.cookies.set("akshara_session", victim_tok)
+            prefs_resp = client.put(
+                "/api/v1/preferences",
+                json={
+                    "preferred_tones": ["professional"],
+                    "default_mode": "grammar",
+                    "preferred_model": None,
+                    "auto_explain": False,
+                    "compact_view": True,
+                },
+            )
+            assert prefs_resp.status_code == 200
+            assert client.get("/api/v1/usage").status_code == 200
+
+        # Maintenance cleanup works under least-privilege role
+        with RlsSessionLocal() as db:
+            cleanup_counts = cleanup_expired_records(db)
+            assert "sessions_deleted" in cleanup_counts
+            assert "rate_limit_buckets_deleted" in cleanup_counts
     finally:
         app.dependency_overrides.clear()
         get_settings.cache_clear()
+
+
+def test_rls_adversarial_custom_guc_impersonation_demonstrates_trust_boundary(pg_rls_env):
+    """Verify whether a restricted NOBYPASSRLS role can switch app.current_user_id via SET LOCAL / set_config."""
+    OwnerSessionLocal = pg_rls_env["OwnerSessionLocal"]
+    RlsSessionLocal = pg_rls_env["RlsSessionLocal"]
+
+    user_a = _seed_user(OwnerSessionLocal, email="adv.a@example.com")
+    user_b = _seed_user(OwnerSessionLocal, email="adv.b@example.com")
+
+    with RlsSessionLocal() as db:
+        _, token_a = authenticate_google_user(
+            db,
+            email=user_a.email,
+            google_sub="sub-adv-a",
+            full_name="Adversarial A",
+        )
+        assert token_a
+
+    # 1. Normal User A context: sees only User A's records across all 5 protected tables
+    with RlsSessionLocal() as db:
+        set_rls_user_context(db, user_a.id)
+        for model in (
+            CorrectionHistory,
+            TransformationHistory,
+            SavedResult,
+            AIUsageRecord,
+            UserPreference,
+        ):
+            rows = db.scalars(select(model)).all()
+            assert len(rows) >= 1
+            assert all(r.user_id == user_a.id for r in rows)
+
+        # 2. Adversarial SET LOCAL app.current_user_id = User B's UUID
+        db.execute(text(f"SET LOCAL app.current_user_id = '{user_b.id}'"))
+        for model in (
+            CorrectionHistory,
+            TransformationHistory,
+            SavedResult,
+            AIUsageRecord,
+            UserPreference,
+        ):
+            rows = db.scalars(select(model)).all()
+            assert len(rows) >= 1
+            assert all(r.user_id == user_b.id for r in rows)
+
+        # 3. Adversarial set_config('app.current_user_id', User B's UUID, true)
+        set_rls_user_context(db, user_a.id)
+        db.execute(
+            text("SELECT set_config('app.current_user_id', :uid, true)"),
+            {"uid": str(user_b.id)},
+        )
+        for model in (
+            CorrectionHistory,
+            TransformationHistory,
+            SavedResult,
+            AIUsageRecord,
+            UserPreference,
+        ):
+            rows = db.scalars(select(model)).all()
+            assert len(rows) >= 1
+            assert all(r.user_id == user_b.id for r in rows)
+        db.rollback()
