@@ -58,7 +58,7 @@ export function SavedPage({ isAuthenticated, onOpenAuth }: SavedPageProps) {
 
   if (!isAuthenticated) {
     return (
-      <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-[#263248] dark:bg-[#111827]">
+      <section className="surface-3d rounded-xl border border-dashed border-[#D9C9B5] p-10 text-center dark:border-[#263248] dark:bg-[#111827]">
         <img
           src={savedEmptyImg}
           alt="Minimalist document card with bookmark ribbon for saved results"
@@ -111,7 +111,7 @@ export function SavedPage({ isAuthenticated, onOpenAuth }: SavedPageProps) {
           Loading saved results…
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-xs text-slate-500 dark:border-[#263248] dark:bg-[#111827] dark:text-[#94A3B8]">
+        <div className="surface-3d rounded-xl border border-dashed border-[#D9C9B5] px-6 py-10 text-center text-xs font-medium text-[#002D37] dark:border-[#263248] dark:bg-[#111827] dark:text-[#94A3B8]">
           <img
             src={savedEmptyImg}
             alt="Minimalist document card with bookmark ribbon for saved results"

@@ -67,7 +67,7 @@ export function ModeSelector({
     <div
       role="tablist"
       aria-label="Writing assistant modes"
-      className="inset-3d grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200/90 p-1.5 dark:border-[#263248] sm:grid-cols-3 lg:grid-cols-6"
+      className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#D9C9B5] bg-[#F5E2C8] p-1.5 dark:inset-3d dark:border-[#263248] dark:bg-none sm:grid-cols-3 lg:grid-cols-6"
     >
       {MODES.map((mode) => {
         const Icon = mode.icon;
@@ -80,22 +80,22 @@ export function ModeSelector({
             aria-selected={isActive}
             disabled={disabled}
             onClick={() => onSelectMode(mode.id)}
-            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left transition-all duration-150 ${
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left transition-all duration-150 ${
               isActive
-                ? 'btn-3d-primary text-white'
-                : 'text-slate-600 hover:bg-white/75 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:bg-[#161F33] dark:hover:text-[#F1F5F9]'
+                ? 'bg-[#F7A724] text-[#002D37] shadow-[0_2px_8px_-2px_rgba(0,45,55,0.2)] dark:btn-3d-primary dark:bg-none dark:text-white'
+                : 'text-[#002D37] hover:bg-[#FFF8EE]/80 dark:text-[#94A3B8] dark:hover:bg-[#161F33] dark:hover:text-[#F1F5F9]'
             } disabled:cursor-not-allowed disabled:opacity-60`}
           >
             <Icon
               className={`h-4 w-4 shrink-0 ${
-                isActive ? 'text-indigo-300 dark:text-indigo-200' : 'text-slate-400 dark:text-slate-500'
+                isActive ? 'text-[#002D37] dark:text-indigo-200' : 'text-[#435C61] dark:text-slate-500'
               }`}
             />
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold">{mode.label}</p>
               <p
                 className={`truncate text-[11px] ${
-                  isActive ? 'text-slate-300 dark:text-indigo-100/80' : 'text-slate-400 dark:text-slate-500'
+                  isActive ? 'text-[#002D37]/85 dark:text-indigo-100/80' : 'text-[#435C61] dark:text-slate-500'
                 }`}
               >
                 {mode.hint}

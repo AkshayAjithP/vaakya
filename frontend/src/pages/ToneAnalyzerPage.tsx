@@ -236,17 +236,17 @@ export function ToneAnalyzerPage({
 
   return (
     <div className="space-y-6">
-      <div className="surface-3d rounded-2xl border border-slate-200/90 p-5 dark:border-[#263248]">
+      <div className="surface-3d rounded-xl border border-[#D9C9B5] p-5 dark:border-[#263248]">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
+            <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-[#002D37] text-[#F7A724] dark:bg-indigo-950/70 dark:text-indigo-400">
               <Activity className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+              <h2 className="font-editorial text-base font-semibold text-[#002D37] dark:font-sans dark:text-sm dark:text-[#F1F5F9]">
                 Tone &amp; Emotion Analyzer
               </h2>
-              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              <p className="text-xs text-[#435C61] dark:text-[#94A3B8]">
                 Understand how your message sounds before you send it.
               </p>
             </div>
@@ -293,7 +293,7 @@ export function ToneAnalyzerPage({
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="tone-analyzer-input"
-                className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-[#94A3B8]"
+                className="text-xs font-semibold uppercase tracking-wide text-[#435C61] dark:text-[#94A3B8]"
               >
                 Message to Analyze
               </label>
@@ -319,7 +319,7 @@ export function ToneAnalyzerPage({
               disabled={isLoading}
               rows={5}
               placeholder="Paste or type an email, chat message, or announcement to see how it sounds..."
-              className="inset-3d w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-950/60"
+              className="inset-3d w-full resize-y rounded-xl border border-[#D9C9B5] px-3.5 py-3 text-sm leading-relaxed text-[#002D37] placeholder:text-[#435C61]/60 focus:border-[#002D37] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002D37]/10 disabled:opacity-60 dark:border-[#263248] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-950/60"
             />
             {replacedNotice && (
               <p className="mt-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
@@ -362,10 +362,10 @@ export function ToneAnalyzerPage({
                     type="button"
                     disabled={isLoading}
                     onClick={() => setContext(isSelected ? '' : preset)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                       isSelected
-                        ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-[#263248] dark:bg-[#161F33] dark:text-slate-300 dark:hover:bg-[#1E293B]'
+                        ? 'border-[#002D37] bg-[#F7A724] text-[#002D37] dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                        : 'border-[#D9C9B5] bg-[#FFF8EE] text-[#002D37] hover:border-[#002D37] hover:bg-[#FEF0DD] dark:border-[#263248] dark:bg-[#161F33] dark:text-slate-300 dark:hover:bg-[#1E293B]'
                     }`}
                   >
                     {preset}
@@ -402,7 +402,7 @@ export function ToneAnalyzerPage({
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4 text-[#F7A724] dark:text-white" />
                   Analyze Tone
                 </>
               )}

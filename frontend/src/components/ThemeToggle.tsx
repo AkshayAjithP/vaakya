@@ -57,26 +57,26 @@ export function ThemeToggle({
               onClick={() => setTheme(option.id)}
               className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition ${
                 isSelected
-                  ? 'border-indigo-500 bg-indigo-50/80 text-indigo-950 shadow-2xs dark:border-indigo-500 dark:bg-indigo-950/50 dark:text-[#F1F5F9]'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-[#263248] dark:bg-[#0D1526] dark:text-[#94A3B8] dark:hover:border-slate-600 dark:hover:text-[#F1F5F9]'
+                  ? 'border-[#002D37] bg-[#F7A724] text-[#002D37] shadow-2xs dark:border-indigo-500 dark:bg-indigo-950/50 dark:text-[#F1F5F9]'
+                  : 'border-[#D9C9B5] bg-[#FFF8EE] text-[#002D37] hover:border-[#002D37] hover:bg-[#FEF0DD] dark:border-[#263248] dark:bg-[#0D1526] dark:text-[#94A3B8] dark:hover:border-slate-600 dark:hover:text-[#F1F5F9]'
               }`}
             >
               <span
                 className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                   isSelected
-                    ? 'bg-indigo-600 text-white dark:bg-indigo-500'
-                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                    ? 'bg-[#002D37] text-[#F7A724] dark:bg-indigo-500 dark:text-white'
+                    : 'bg-[#D9C9B5]/60 text-[#002D37] dark:bg-slate-800 dark:text-slate-400'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
               </span>
               <span className="min-w-0">
-                <span className="block text-xs font-semibold">{option.label}</span>
+                <span className="block text-xs font-bold">{option.label}</span>
                 <span
                   className={`mt-0.5 block text-[11px] leading-snug ${
                     isSelected
-                      ? 'text-indigo-700 dark:text-indigo-300'
-                      : 'text-slate-500 dark:text-[#94A3B8]'
+                      ? 'text-[#002D37]/85 dark:text-indigo-300'
+                      : 'text-[#435C61] dark:text-[#94A3B8]'
                   }`}
                 >
                   {option.description}
@@ -93,7 +93,7 @@ export function ThemeToggle({
     <div
       role="radiogroup"
       aria-label="Theme preference"
-      className={`inset-3d inline-flex items-center rounded-full border border-slate-200/90 p-0.5 dark:border-[#263248] ${className}`.trim()}
+      className={`inline-flex items-center rounded-full border border-[#D9C9B5] bg-[#F5E2C8] p-0.5 dark:inset-3d dark:border-[#263248] dark:bg-[#0D1526] ${className}`.trim()}
     >
       {THEME_OPTIONS.map((option) => {
         const Icon = option.icon;
@@ -107,10 +107,10 @@ export function ThemeToggle({
             aria-label={`${option.label} theme`}
             title={`${option.label} theme`}
             onClick={() => setTheme(option.id)}
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition ${
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold transition ${
               isSelected
-                ? 'bg-white text-slate-900 shadow-2xs dark:bg-[#1E293B] dark:text-[#F1F5F9]'
-                : 'text-slate-500 hover:text-slate-800 dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]'
+                ? 'bg-[#F7A724] text-[#002D37] shadow-2xs dark:bg-[#1E293B] dark:text-[#F1F5F9]'
+                : 'text-[#002D37] hover:bg-[#FFF8EE]/70 dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]'
             }`}
           >
             <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />

@@ -114,15 +114,15 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-x-hidden px-4 py-10">
       <LoginLiquidBackground />
-      <div className="surface-3d animate-surface-in relative z-10 w-full max-w-md rounded-3xl border border-white/75 bg-white/88 p-7 shadow-[0_24px_60px_-15px_rgba(79,70,229,0.16),0_4px_16px_-4px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-[#263248]/90 dark:bg-[#111827]/88 dark:shadow-[0_24px_60px_-15px_rgba(2,6,23,0.75)]">
+      <div className="surface-3d animate-surface-in relative z-10 w-full max-w-md rounded-2xl border border-[#D9C9B5] p-7 shadow-[0_24px_56px_-16px_rgba(0,45,55,0.18),0_4px_14px_-4px_rgba(0,45,55,0.08)] backdrop-blur-xl dark:border-[#263248]/90 dark:bg-[#111827]/88 dark:shadow-[0_24px_60px_-15px_rgba(2,6,23,0.75)]">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <BrandLogo />
             <div>
-              <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
+              <h1 className="font-editorial text-xl font-semibold tracking-tight text-[#002D37] dark:font-sans dark:text-lg dark:text-[#F1F5F9]">
                 Vaakya
               </h1>
-              <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
+              <p className="text-xs font-medium text-[#435C61] dark:text-indigo-400">
                 Write better. Express clearly.
               </p>
             </div>
@@ -130,7 +130,7 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
           <ThemeToggle variant="compact" />
         </div>
 
-        <div className="mt-5 overflow-hidden rounded-2xl border border-slate-100 bg-[#F8F9FB] dark:border-[#263248] dark:bg-[#0D1526]">
+        <div className="mt-5 overflow-hidden rounded-xl border border-[#D9C9B5] bg-white dark:border-[#263248] dark:bg-[#0D1526]">
           <img
             src={authWelcomeImg}
             alt="Layered manuscript cards and calligraphy stroke representing your writing workspace"
@@ -139,14 +139,17 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
         </div>
 
         <div className="mt-5 space-y-2">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F7A724] px-3 py-0.5 text-[11px] font-bold text-[#002D37] shadow-2xs dark:bg-indigo-950/60 dark:text-indigo-300">
+            AI Writing Workspace
+          </div>
+          <h2 className="font-editorial text-2xl font-semibold tracking-tight text-[#002D37] dark:font-sans dark:text-lg dark:text-[#F1F5F9]">
             Sign in to continue
           </h2>
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
+          <p className="text-xs leading-relaxed text-[#435C61] dark:text-[#94A3B8]">
             AI-powered writing assistance to help you communicate clearly and
             confidently.
           </p>
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
+          <p className="text-xs leading-relaxed text-[#435C61] dark:text-[#94A3B8]">
             Access to Vaakya is limited to approved accounts. Sign in with your
             Google account to open your writing workspace.
           </p>
@@ -188,9 +191,9 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
               setRequestOpen((prev) => !prev);
               setRequestError(null);
             }}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#263248] dark:bg-[#111827] dark:text-[#F1F5F9] dark:hover:bg-[#1E293B]"
+            className="btn-3d-secondary inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#D9C9B5] bg-[#FFF8EE] px-3.5 py-2 text-xs font-semibold text-[#002D37] transition dark:border-[#263248] dark:bg-[#111827] dark:text-[#F1F5F9] dark:hover:bg-[#1E293B]"
           >
-            <MailPlus className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <MailPlus className="h-3.5 w-3.5 text-[#002D37] dark:text-indigo-400" />
             <span>Request Access</span>
             {requestOpen ? (
               <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
@@ -203,9 +206,9 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
             <form
               onSubmit={(e) => void handleSubmitRequest(e)}
               noValidate
-              className="mt-3 space-y-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-[#263248] dark:bg-[#0D1526]"
+              className="mt-3 space-y-2.5 rounded-xl border border-[#D9C9B5] bg-[#FFF8EE] p-4 dark:border-[#263248] dark:bg-[#0D1526]"
             >
-              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#94A3B8]">
+              <p className="text-[11px] leading-relaxed text-[#435C61] dark:text-[#94A3B8]">
                 {isAccessRestricted
                   ? 'Your Google account is not yet on the approved list. Submit your email below to request access.'
                   : 'Need an account? Submit your email address and an administrator will review your request.'}
@@ -224,13 +227,13 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
                     if (requestError) setRequestError(null);
                   }}
                   placeholder="name@example.com"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none disabled:opacity-60 dark:border-[#263248] dark:bg-[#111827] dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
+                  className="w-full rounded-xl border border-[#D9C9B5] bg-white px-3 py-2 text-xs text-[#002D37] placeholder:text-[#435C61]/60 focus:border-[#002D37] focus:outline-none disabled:opacity-60 dark:border-[#263248] dark:bg-[#111827] dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isSubmittingRequest}
-                className="btn-3d-secondary inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100/80 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                className="btn-3d-secondary inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#D9C9B5] bg-[#FEF0DD] px-3 py-2 text-xs font-semibold text-[#002D37] disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
               >
                 {isSubmittingRequest ? (
                   <>
@@ -265,13 +268,13 @@ export function GoogleSignInGate({ externalErrorCode }: GoogleSignInGateProps) {
           )}
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[11px] text-slate-500 dark:border-[#263248] dark:text-[#94A3B8]">
+        <div className="mt-5 flex items-center justify-between border-t border-[#D9C9B5] pt-4 text-[11px] text-[#435C61] dark:border-[#263248] dark:text-[#94A3B8]">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <ShieldCheck className="h-3.5 w-3.5 text-[#002D37] dark:text-indigo-400" />
             Allowlist Protected
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-slate-400" />
+            <Lock className="h-3.5 w-3.5 text-[#F7A724] dark:text-slate-400" />
             Verified Google OIDC
           </span>
         </div>

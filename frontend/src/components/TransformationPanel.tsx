@@ -63,8 +63,8 @@ export function TransformationPanel({
     <section className="surface-3d rounded-2xl border p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">{details.title}</h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
+          <h2 className="font-editorial text-base font-semibold text-[#002D37] dark:font-sans dark:text-sm dark:text-[#F1F5F9]">{details.title}</h2>
+          <p className="mt-0.5 text-xs leading-relaxed text-[#435C61] dark:text-[#94A3B8]">
             {details.description}
           </p>
         </div>
@@ -74,7 +74,7 @@ export function TransformationPanel({
             type="button"
             onClick={onSubmit}
             disabled={isLoading}
-            className="btn-3d-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-3d-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-[#FEF0DD] focus:outline-none focus:ring-2 focus:ring-[#002D37]/25 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white"
           >
             {isLoading ? (
               <>
@@ -83,7 +83,7 @@ export function TransformationPanel({
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4" />
+                <Sparkles className="h-4 w-4 text-[#F7A724] dark:text-white" />
                 {details.buttonLabel}
               </>
             )}

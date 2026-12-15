@@ -376,9 +376,9 @@ export function WritingStudio() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F9FB] px-4 dark:bg-[#0B1120]">
-        <div className="surface-3d flex items-center gap-3 rounded-2xl border px-6 py-4 text-sm font-medium text-slate-700 dark:text-[#F1F5F9]">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" />
+      <div className="vaakya-light-canvas flex min-h-screen items-center justify-center px-4 dark:bg-[#0B1120]">
+        <div className="surface-3d flex items-center gap-3 rounded-xl border px-6 py-4 text-sm font-semibold text-[#002D37] dark:text-[#F1F5F9]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#002D37] dark:text-indigo-400" />
           <span>Verifying session…</span>
         </div>
       </div>
@@ -390,7 +390,7 @@ export function WritingStudio() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F8F9FB] dark:bg-[#0B1120]">
+    <div className="vaakya-light-canvas flex min-h-screen dark:bg-[#0B1120]">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}

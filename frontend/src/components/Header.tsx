@@ -79,24 +79,24 @@ export function Header({
 }: HeaderProps) {
   const statusStyles = {
     checking: {
-      dot: 'bg-amber-400',
+      dot: 'bg-[#F7A724]',
       badge:
-        'border-slate-200 bg-slate-50 text-slate-600 dark:border-[#263248] dark:bg-[#111827] dark:text-[#94A3B8]',
+        'border-[#D9C9B5] bg-[#FFF8EE] text-[#002D37] dark:border-[#263248] dark:bg-[#111827] dark:text-[#94A3B8]',
       label: 'Checking API…',
     },
     online: {
-      dot: 'bg-emerald-500',
+      dot: 'bg-[#B7C8C2]',
       badge:
-        'border-emerald-200 bg-emerald-50/70 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300',
+        'border-[#002D37] bg-[#002D37] text-[#FEF0DD] dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300',
       label:
         apiMode === 'mock'
           ? 'API Connected – Mock Mode'
           : 'API Connected – AI Mode',
     },
     offline: {
-      dot: 'bg-rose-500',
+      dot: 'bg-[#E5B6A3]',
       badge:
-        'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300',
+        'border-[#E5B6A3] bg-[#FFF4F0] text-[#002D37] dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300',
       label: 'API Disconnected',
     },
   }[apiStatus];
@@ -104,21 +104,21 @@ export function Header({
   const pageMeta = PAGE_TITLES[activePage];
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3.5 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.06)] backdrop-blur-md dark:border-[#263248] dark:bg-[#111827]/90 dark:shadow-[0_1px_14px_-4px_rgba(2,6,23,0.55)] sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#D9C9B5] bg-[#FEF0DD]/94 px-4 py-3.5 shadow-[0_2px_12px_-6px_rgba(0,45,55,0.12)] backdrop-blur-md dark:border-[#263248] dark:bg-[#111827]/90 dark:shadow-[0_1px_14px_-4px_rgba(2,6,23,0.55)] sm:px-6 lg:px-8">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={onOpenSidebar}
-          className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 dark:border-[#263248] dark:text-[#94A3B8] dark:hover:bg-[#161F33] lg:hidden"
+          className="rounded-lg border border-[#D9C9B5] bg-[#FFF8EE] p-2 text-[#002D37] hover:border-[#002D37] dark:border-[#263248] dark:bg-transparent dark:text-[#94A3B8] dark:hover:bg-[#161F33] lg:hidden"
           aria-label="Open navigation"
         >
           <Menu className="h-4 w-4" />
         </button>
         <div>
-          <h1 className="text-base font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9] sm:text-lg">
+          <h1 className="font-editorial text-xl font-semibold tracking-tight text-[#002D37] dark:font-sans dark:text-lg dark:text-[#F1F5F9] sm:text-2xl">
             {pageMeta.title}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+          <p className="text-xs font-medium text-[#435C61] dark:text-[#94A3B8]">
             {pageMeta.subtitle}
           </p>
         </div>
