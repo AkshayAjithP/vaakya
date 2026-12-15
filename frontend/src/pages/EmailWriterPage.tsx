@@ -376,7 +376,7 @@ export function EmailWriterPage() {
       )}
 
       {!isLoading && !apiError && !generatedMeta && (
-        <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center dark:border-[#263248] dark:bg-[#111827]">
+        <section className="surface-3d rounded-xl border border-dashed border-[#D9C9B5] px-6 py-10 text-center dark:border-[#263248] dark:bg-[#111827]">
           <img
             src={writingStudioEmptyImg}
             alt="Minimalist fountain pen nib over a clean sheet of paper"

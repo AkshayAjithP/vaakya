@@ -69,15 +69,15 @@ export function ToneSelector({
               title={tone.description}
               className={`group inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-150 lg:flex-1 ${
                 isSelected
-                  ? 'border-indigo-500/80 bg-gradient-to-b from-indigo-50 to-indigo-100/70 text-indigo-900 shadow-[0_1px_3px_rgba(79,70,229,0.18),inset_0_1px_0_rgba(255,255,255,0.75)] ring-1 ring-indigo-500/20 dark:border-indigo-500 dark:from-indigo-950/80 dark:to-indigo-900/60 dark:text-indigo-100 dark:shadow-[0_1px_3px_rgba(2,6,23,0.4)]'
-                  : 'border-slate-200/90 bg-gradient-to-b from-white to-slate-50/90 text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] hover:-translate-y-[0.5px] hover:border-slate-300 hover:text-slate-900 hover:shadow-[0_2px_4px_rgba(15,23,42,0.08)] dark:border-[#263248] dark:from-[#161F33] dark:to-[#111827] dark:text-[#94A3B8] dark:shadow-[0_1px_2px_rgba(2,6,23,0.35)] dark:hover:border-slate-600 dark:hover:text-[#F1F5F9]'
+                  ? 'border-[#002D37] bg-[#F7A724] text-[#002D37] shadow-[0_2px_6px_rgba(0,45,55,0.14)] dark:border-indigo-500 dark:bg-gradient-to-b dark:from-indigo-950/80 dark:to-indigo-900/60 dark:text-indigo-100 dark:shadow-[0_1px_3px_rgba(2,6,23,0.4)]'
+                  : 'border-[#D9C9B5] bg-[#FFF8EE] text-[#002D37] shadow-[0_1px_2px_rgba(0,45,55,0.04)] hover:-translate-y-[0.5px] hover:border-[#002D37] hover:bg-[#FEF0DD] dark:border-[#263248] dark:bg-gradient-to-b dark:from-[#161F33] dark:to-[#111827] dark:text-[#94A3B8] dark:shadow-[0_1px_2px_rgba(2,6,23,0.35)] dark:hover:border-slate-600 dark:hover:text-[#F1F5F9]'
               } active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60`}
             >
               <span
                 className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
                   isSelected
-                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-2xs dark:border-indigo-500 dark:bg-indigo-500'
-                    : 'border-slate-300 bg-white group-hover:border-slate-400 dark:border-slate-600 dark:bg-[#0D1526] dark:group-hover:border-slate-500'
+                    ? 'border-[#002D37] bg-[#002D37] text-[#F7A724] shadow-2xs dark:border-indigo-500 dark:bg-indigo-500 dark:text-white'
+                    : 'border-[#D9C9B5] bg-white group-hover:border-[#002D37] dark:border-slate-600 dark:bg-[#0D1526] dark:group-hover:border-slate-500'
                 }`}
               >
                 {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
@@ -88,8 +88,8 @@ export function ToneSelector({
         })}
       </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3 dark:border-[#263248]">
-        <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#D9C9B5] pt-3 dark:border-[#263248]">
+        <p className="text-xs text-[#435C61] dark:text-[#94A3B8]">
           {noneSelected
             ? 'Grammar Only is always generated separately.'
             : `Grammar Only + ${selectedTones.length} ${
@@ -110,7 +110,7 @@ export function ToneSelector({
             </>
           ) : (
             <>
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 text-[#F7A724] dark:text-white" />
               Correct &amp; Rewrite
             </>
           )}

@@ -83,13 +83,13 @@ export function ResultsSection({
     return (
       <section aria-label="Loading results" className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Results</h2>
-          <span className="text-xs text-slate-500 dark:text-[#94A3B8]">Generating suggestions…</span>
+          <h2 className="font-editorial text-base font-semibold text-[#002D37] dark:font-sans dark:text-sm dark:text-[#F1F5F9]">Results</h2>
+          <span className="text-xs text-[#435C61] dark:text-[#94A3B8]">Generating suggestions…</span>
         </div>
         {[0, 1, 2].map((item) => (
           <div
             key={item}
-            className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#263248] dark:bg-[#161F33]"
+            className="animate-pulse rounded-xl border border-[#D9C9B5] bg-[#FFF8EE] p-5 dark:border-[#263248] dark:bg-[#161F33]"
           >
             <div className="flex items-center justify-between">
               <div className="h-4 w-32 rounded bg-slate-200 dark:bg-slate-700" />
@@ -137,7 +137,7 @@ export function ResultsSection({
   if (mode === 'grammar') {
     if (!result) {
       return (
-        <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center dark:border-[#263248] dark:bg-[#111827]">
+        <section className="surface-3d rounded-xl border border-dashed border-[#D9C9B5] px-6 py-10 text-center dark:border-[#263248] dark:bg-[#111827]">
           <img
             src={writingStudioEmptyImg}
             alt="Minimalist fountain pen nib over a clean sheet of paper"
@@ -146,12 +146,12 @@ export function ResultsSection({
             loading="lazy"
             className="mx-auto h-28 w-28 rounded-2xl object-contain dark:bg-slate-800/40 dark:p-2 dark:ring-1 dark:ring-slate-700/60"
           />
-          <h2 className="mt-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+          <h2 className="font-editorial mt-3 text-base font-semibold text-[#002D37] dark:font-sans dark:text-sm dark:text-[#F1F5F9]">
             Your refined writing will appear here
           </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#435C61] dark:text-[#94A3B8]">
             Enter any sentence or paragraph above, choose any combination of tones, and click{' '}
-            <span className="font-medium text-slate-700 dark:text-slate-200">Correct &amp; Rewrite</span>.
+            <span className="font-semibold text-[#002D37] dark:text-slate-200">Correct &amp; Rewrite</span>.
             Grammar Only is always included separately.
           </p>
         </section>
@@ -161,10 +161,10 @@ export function ResultsSection({
     return (
       <section aria-label="Correction results" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Results</h2>
+          <h2 className="font-editorial text-base font-semibold text-[#002D37] dark:font-sans dark:text-sm dark:text-[#F1F5F9]">Results</h2>
           <div className="flex flex-wrap items-center gap-2">
             <ResponseTimeBadge durationMs={durationMs} />
-            <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
+            <span className="text-xs text-[#435C61] dark:text-[#94A3B8]">
               Model: {result.model_used} {result.is_mock ? '(Mock)' : ''}
             </span>
           </div>
@@ -249,7 +249,7 @@ export function ResultsSection({
   if (!transformResult || transformResult.operation !== mode) {
     const emptyCopy = OPERATION_EMPTY_COPY[mode];
     return (
-      <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center dark:border-[#263248] dark:bg-[#111827]">
+      <section className="surface-3d rounded-xl border border-dashed border-[#D9C9B5] px-6 py-10 text-center dark:border-[#263248] dark:bg-[#111827]">
         <img
           src={writingStudioEmptyImg}
           alt="Minimalist fountain pen nib over a clean sheet of paper"
@@ -258,12 +258,12 @@ export function ResultsSection({
           loading="lazy"
           className="mx-auto h-28 w-28 rounded-2xl object-contain dark:bg-slate-800/40 dark:p-2 dark:ring-1 dark:ring-slate-700/60"
         />
-        <h2 className="mt-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+        <h2 className="font-editorial mt-3 text-base font-semibold text-[#002D37] dark:font-sans dark:text-sm dark:text-[#F1F5F9]">
           {emptyCopy.heading}
         </h2>
-        <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
+        <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#435C61] dark:text-[#94A3B8]">
           Enter any sentence or paragraph above and click{' '}
-          <span className="font-medium text-slate-700 dark:text-slate-200">{emptyCopy.action}</span> to
+          <span className="font-semibold text-[#002D37] dark:text-slate-200">{emptyCopy.action}</span> to
           generate meaning-preserving alternatives.
         </p>
       </section>
@@ -273,12 +273,12 @@ export function ResultsSection({
   return (
     <section aria-label="Transformation results" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+        <h2 className="font-editorial text-base font-semibold text-[#002D37] dark:font-sans dark:text-sm dark:text-[#F1F5F9]">
           {OPERATION_LABELS[transformResult.operation]} Alternatives
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <ResponseTimeBadge durationMs={durationMs} />
-          <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
+          <span className="text-xs text-[#435C61] dark:text-[#94A3B8]">
             Model: {transformResult.model_used} {transformResult.is_mock ? '(Mock)' : ''}
           </span>
         </div>

@@ -90,7 +90,7 @@ export function HistoryPage({ isAuthenticated, onOpenAuth }: HistoryPageProps) {
 
   if (!isAuthenticated) {
     return (
-      <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-[#263248] dark:bg-[#111827]">
+      <section className="surface-3d rounded-xl border border-dashed border-[#D9C9B5] p-10 text-center dark:border-[#263248] dark:bg-[#111827]">
         <Clock className="mx-auto h-8 w-8 text-slate-400 dark:text-slate-500" />
         <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">
           Sign in to view your Correction History
@@ -159,7 +159,7 @@ export function HistoryPage({ isAuthenticated, onOpenAuth }: HistoryPageProps) {
           Loading history…
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-xs text-slate-500 dark:border-[#263248] dark:bg-[#111827] dark:text-[#94A3B8]">
+        <div className="surface-3d rounded-xl border border-dashed border-[#D9C9B5] px-6 py-12 text-center text-xs font-medium text-[#002D37] dark:border-[#263248] dark:bg-[#111827] dark:text-[#94A3B8]">
           No history records match your current filters.
         </div>
       ) : (

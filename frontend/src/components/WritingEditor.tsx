@@ -94,7 +94,7 @@ export function WritingEditor({
         <label htmlFor="writing-input" className="sr-only">
           Enter text to correct and rewrite
         </label>
-        <div className="inset-3d rounded-xl border border-slate-200/80 p-3.5 transition focus-within:border-indigo-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/15 dark:border-[#263248] dark:focus-within:border-indigo-500 dark:focus-within:bg-[#0B1120]">
+        <div className="inset-3d rounded-xl border border-[#D9C9B5] p-3.5 transition focus-within:border-[#002D37] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#002D37]/10 dark:border-[#263248] dark:focus-within:border-indigo-500 dark:focus-within:bg-[#0B1120]">
           <textarea
             id="writing-input"
             rows={6}
@@ -103,7 +103,7 @@ export function WritingEditor({
             disabled={disabled}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Paste or type a sentence or paragraph here. For example: I am not feeling good, can I take a leave tomorrow and Friday?"
-            className="w-full resize-y border-0 bg-transparent text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60 dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
+            className="w-full resize-y border-0 bg-transparent text-[15px] leading-relaxed text-[#002D37] placeholder:text-[#435C61]/60 focus:outline-none disabled:opacity-60 dark:text-[#F1F5F9] dark:placeholder:text-slate-500"
           />
         </div>
 
@@ -125,7 +125,7 @@ export function WritingEditor({
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-100 px-5 py-2.5 text-xs text-slate-500 dark:border-[#263248] dark:text-[#94A3B8]">
+      <div className="flex items-center justify-between border-t border-[#D9C9B5] px-5 py-2.5 text-xs text-[#435C61] dark:border-[#263248] dark:text-[#94A3B8]">
         <span>{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
         <span className={charCount >= MAX_INPUT_CHARS ? 'font-medium text-amber-600 dark:text-amber-400' : ''}>
           {charCount.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()} characters
